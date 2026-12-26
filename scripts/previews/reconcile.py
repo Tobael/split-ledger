@@ -26,8 +26,8 @@ def label(branch):
     return f"{slug or 'branch'}-{digest}"
 
 
-def run(*args, **kwargs):
-    return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True, **kwargs).stdout.strip()
+def run(*args, check=True, **kwargs):
+    return subprocess.run(args, check=check, stdout=subprocess.PIPE, text=True, **kwargs).stdout.strip()
 
 
 def merged(sha):
@@ -67,7 +67,7 @@ def domain(host):
 
 
 def services(host):
-    return ("docs",) if host == "main" else ("web", "relay", "docs")
+    return ("docs",) if host == "main" else ("web", "relay", "docs", "gateway")
 
 
 def compose(host, sha, *args):
@@ -88,13 +88,19 @@ def build(host, sha):
             args = ["docker", "build", "--tag", f"fm-preview-{service}:{host}-{sha}", "-f", f"Dockerfile.{service}"]
             if service == "web":
                 args.extend(["--build-arg", f"FAIR_MONEY_DOMAIN={domain(host)}"])
-            if service == "docs":
+            if service == "gateway":
+                context = Path(source) / "ingress"
+                context.mkdir()
+                for filename in ("Dockerfile.gateway", "gateway.conf"):
+                    shutil.copyfile(INSTALL / filename, context / filename)
+                run(*args, ".", cwd=context)
+            elif service == "docs":
                 # Only documentation sources enter this build context.
                 context = Path(source) / "portal"
                 context.mkdir()
                 for directory in ("docs", "website"):
                     shutil.copytree(Path(source) / directory, context / directory)
-                for filename in ("hosted.config.cjs", "Dockerfile.docs"):
+                for filename in ("hosted.config.cjs", "Dockerfile.docs", "docs.conf"):
                     shutil.copyfile(INSTALL / filename, context / filename)
                 args.extend(["--build-arg", f"FAIR_MONEY_DOMAIN={domain(host)}"])
                 run(*args, ".", cwd=context)
@@ -120,7 +126,16 @@ def deploy(host, branch, sha, previous):
         return False
     try:
         start(host, sha)
-    except Exception:
+    except subprocess.CalledProcessError:
+        if host != "main":
+            # Never include request logs, invitation URLs or payloads in the deployment log.
+            name = f"fm-preview-{host}-gateway-1"
+            report = run("docker", "inspect", "--format", "{{.State.Status}} {{.State.ExitCode}} {{.RestartCount}}", name, check=False)
+            print(f"Gateway status, exit code and restarts: {report}", file=sys.stderr)
+            errors = subprocess.run(["docker", "logs", "--tail", "20", name], capture_output=True, text=True)
+            for line in errors.stderr.splitlines():
+                if "[emerg]" in line and "request:" not in line:
+                    print(line[:200], file=sys.stderr)
         if previous:
             start(host, previous)
         else:
@@ -149,7 +164,7 @@ def reconcile():
             remove_images(host, sha)
     failed = False
     hosting = hashlib.sha256(b"".join((INSTALL / filename).read_bytes() for filename in
-        ("docs.yaml", "hosted.config.cjs", "Dockerfile.docs"))).hexdigest()
+        ("docs.yaml", "hosted.config.cjs", "Dockerfile.docs", "docs.conf"))).hexdigest()
     for host, (branch, sha) in active.items():
         path = STATE / host
         previous = path.read_text() if path.exists() else None

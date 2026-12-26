@@ -60,7 +60,7 @@ jobs:
             test "$attempt" -lt 4
             sleep 10
           done
-          scp -o ConnectTimeout=20 scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.docs,hosted.config.cjs} \
+          scp -o ConnectTimeout=20 scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.gateway,Dockerfile.docs,docs.conf,hosted.config.cjs} \
             "$target:.local/share/fair-money-previews/"
           scp -o ConnectTimeout=20 scripts/previews/fair-money-previews.{service,timer} "$target:.config/systemd/user/"
           ssh -o ConnectTimeout=20 -o ServerAliveInterval=20 "$target" 'bash -s' <<'REMOTE'
