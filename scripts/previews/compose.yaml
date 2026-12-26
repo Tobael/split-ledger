@@ -39,6 +39,7 @@ services:
     image: fm-preview-gateway:${PREVIEW_IMAGE:?}
     restart: unless-stopped
     networks: [private, ingress]
+    links: [web, relay]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     read_only: true
@@ -51,7 +52,7 @@ services:
       relay:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v3/health"]
+      test: ["CMD", "wget", "-S", "-O", "/dev/null", "http://127.0.0.1:8080/api/v3/health"]
       interval: 3s
       timeout: 2s
       retries: 10

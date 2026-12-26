@@ -132,14 +132,17 @@ def deploy(host, branch, sha, previous):
             name = f"fm-preview-{host}-gateway-1"
             report = run("docker", "inspect", "--format", "{{.State.Status}} {{.State.ExitCode}} {{.RestartCount}}", name, check=False)
             print(f"Gateway status, exit code and restarts: {report}", file=sys.stderr)
-            errors = subprocess.run(["docker", "logs", "--tail", "20", name], capture_output=True, text=True)
+            health = run("docker", "inspect", "--format", "{{range .State.Health.Log}}{{.Output}}{{end}}", name, check=False)
+            print(health[-500:], file=sys.stderr)
+            errors = subprocess.run(["docker", "logs", "--tail", "30", name], capture_output=True, text=True)
             for line in errors.stderr.splitlines():
-                if "[emerg]" in line and "request:" not in line:
+                if "[emerg]" in line or 'request: "GET /api/v3/health HTTP/' in line:
                     print(line[:200], file=sys.stderr)
         if previous:
             start(host, previous)
         else:
             compose(host, sha, "down", "--volumes")
+            remove_images(host, sha)
         raise
     if previous and previous != sha:
         remove_images(host, previous)
