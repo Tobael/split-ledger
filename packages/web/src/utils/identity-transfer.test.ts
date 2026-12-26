@@ -1,18 +1,18 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV2, createRootIdentity, GroupServiceV2, signIdentityDirectoryRecord, type GroupId } from '@fair-money/core';
-import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
+import { createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV3, createRootIdentity, GroupServiceV3, signIdentityDirectoryRecord, type GroupId } from '@fair-money/core';
+import { IndexedDbOperationStorageV3 } from '../storage/IndexedDbOperationStorageV3';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';
 import { decryptIdentity, encryptIdentity, identityImportErrorKey } from './identity-export';
 
-const stores: IndexedDbOperationStorageV2[] = [];
+const stores: IndexedDbOperationStorageV3[] = [];
 const names: string[] = [];
 function session() {
     const name = `transfer-test-${crypto.randomUUID()}`;
     names.push(name);
-    const storage = new IndexedDbOperationStorageV2(name);
+    const storage = new IndexedDbOperationStorageV3(name);
     stores.push(storage);
-    return { storage, service: new GroupServiceV2(storage) };
+    return { storage, service: new GroupServiceV3(storage) };
 }
 afterEach(async () => {
     await Promise.all(stores.splice(0).map((storage) => storage.close()));
@@ -26,13 +26,13 @@ afterEach(async () => {
 async function phone() {
     const source = session();
     const root = createRootIdentity('Alice');
-    const identity = { ...root, directoryAccess: createGroupAccessV2(crypto.randomUUID(), 'wss://relay.example/ws'), device: createDeviceIdentity(root.rootKeyPair, 'Phone') };
+    const identity = { ...root, directoryAccess: createGroupAccessV3(crypto.randomUUID(), 'wss://relay.example/ws/v3'), device: createDeviceIdentity(root.rootKeyPair, 'Phone') };
     const groupIds: string[] = [];
     for (const groupName of ['Holiday', 'Household']) {
         const group = await source.service.createGroup({ groupName, creatorDisplayName: 'Alice', creator: root.rootKeyPair });
         groupIds.push(group.groupId);
         await source.service.authorizeDevice(group.groupId, root.rootKeyPair, identity.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(identity.device));
-        await source.storage.storeGroupAccess(createGroupAccessV2(group.groupId, 'wss://relay.example/ws'));
+        await source.storage.storeGroupAccess(createGroupAccessV3(group.groupId, 'wss://relay.example/ws/v3'));
     }
     return { ...source, identity, groupIds };
 }
@@ -45,13 +45,14 @@ describe('identity snapshot transfer across sessions', () => {
     it('distinguishes malformed envelopes from failed decryption', async () => {
         const file = await encryptIdentity('{}', 'test-password');
         const envelope = JSON.parse(file);
-        for (const invalid of [null, { ...envelope, v: 4 }, { ...envelope, iv: '!' }, { ...envelope, s: 'AA==' }]) {
+        for (const invalid of [null, { ...envelope, v: 99 }, { ...envelope, iv: '!' }, { ...envelope, s: 'AA==' }]) {
             await expect(decryptIdentity(JSON.stringify(invalid), 'test-password')).rejects.toThrow('INVALID_FILE');
         }
+        await expect(decryptIdentity(JSON.stringify({ ...envelope, v: 3 }), 'test-password')).rejects.toThrow('RETIRED_BACKUP');
         await expect(decryptIdentity(file, 'other-password')).rejects.toThrow('WRONG_PASSWORD');
     });
 
-    it('directs access-only backups to recovery before replacing any local data', async () => {
+    it('rejects retired access-only backups before replacing any local data', async () => {
         const { storage, identity, groupIds } = await phone();
         const old = JSON.stringify({
             format: 'fair-money-identity-transfer', version: 2,
@@ -59,7 +60,7 @@ describe('identity snapshot transfer across sessions', () => {
             groupAccess: [await storage.getGroupAccess(groupIds[0])],
         });
         await expect(importIdentitySnapshot(old, 'Browser', storage).catch(identityImportErrorKey))
-            .resolves.toBe('accessOnlyBackup');
+            .resolves.toBe('importError');
         expect(await storage.getGroupIds()).toEqual([...groupIds].sort());
     });
 
@@ -73,9 +74,9 @@ describe('identity snapshot transfer across sessions', () => {
         const target = session();
         const snapshot = await exportIdentitySnapshot(source.identity, source.storage);
         const encrypted = await encryptIdentity(snapshot, 'test-password');
-        expect(JSON.parse(encrypted).v).toBe(3);
+        expect(JSON.parse(encrypted).v).toBe(4);
         const decrypted = await decryptIdentity(encrypted, 'test-password');
-        expect(JSON.parse(decrypted).version).toBe(3);
+        expect(JSON.parse(decrypted).version).toBe(4);
         const browser = await importIdentitySnapshot(decrypted, 'Browser', target.storage);
         expect((await target.storage.loadIdentity())?.device).toEqual(browser.device);
         expect(browser.rootKeyPair).toEqual(source.identity.rootKeyPair);
@@ -104,7 +105,7 @@ describe('identity snapshot transfer across sessions', () => {
             await source.service.createExpense(groupId, source.identity.device.deviceKeyPair, expense);
         }
         // Durable reload includes both history and the fresh authorization.
-        const reloaded = new IndexedDbOperationStorageV2(names[1]);
+        const reloaded = new IndexedDbOperationStorageV3(names[1]);
         stores.push(reloaded);
         expect(await reloaded.getOperations(source.groupIds[0])).toEqual(await target.storage.getOperations(source.groupIds[0]));
     });
@@ -136,7 +137,7 @@ describe('identity snapshot transfer across sessions', () => {
 
     it('retains access-only groups for synchronization retries and refuses an incomplete export', async () => {
         const source = await phone();
-        const access = createGroupAccessV2(crypto.randomUUID(), 'wss://relay.example/ws');
+        const access = createGroupAccessV3(crypto.randomUUID(), 'wss://relay.example/ws/v3');
         await source.storage.storeGroupAccess(access);
         // Merely previewing an unrelated invitation must not block identity export.
         await expect(exportIdentitySnapshot(source.identity, source.storage)).resolves.toBeTypeOf('string');

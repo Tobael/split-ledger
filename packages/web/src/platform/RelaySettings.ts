@@ -12,6 +12,6 @@ export function normalizeRelayUrl(value: string): string {
         throw new Error('Relay URL must use wss:// or https://');
     }
     url.protocol = url.protocol === 'https:' ? 'wss:' : url.protocol === 'http:' ? 'ws:' : url.protocol;
-    if (url.pathname === '/' || url.pathname === '') url.pathname = '/ws';
+    if (url.pathname === '/' || url.pathname === '') url.pathname = '/ws/v3';
     return url.toString();
 }

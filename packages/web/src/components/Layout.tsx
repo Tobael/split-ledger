@@ -41,21 +41,21 @@ export function Layout({ children }: { children: ReactNode }) {
             {storageWarning}
             {connectionWarning}
             <nav className="sticky top-0 z-50 border-b border-rule bg-surface/95 px-3 py-2 backdrop-blur sm:px-6">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 sm:gap-3">
                     <div className="flex items-center">
                         <Link to="/dashboard" aria-label="Fair Money" className="flex items-center gap-2 font-bold text-ink">
                             <BrandLogo size={32} />
                             <span className="hidden sm:inline">Fair Money</span>
                         </Link>
-                        <div className="ml-3">
-                            <ConnectionStatus />
+                        <div className="ml-1.5 flex sm:ml-3">
+                            <ConnectionStatus online={online} />
                         </div>
                     </div>
                     <div className="flex items-center gap-1">
                         <Link
                             to="/dashboard"
                             aria-label={t.nav.groups}
-                            className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
+                            className={`flex h-9 items-center gap-2 rounded-lg px-2 sm:px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
                         >
                             <UsersRound className="size-4" /><span className="hidden md:inline">{t.nav.groups}</span>
                         </Link>
@@ -63,7 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
                             to="/settings"
                             aria-label={t.settings.title}
                             title={identity?.displayName ?? t.settings.title}
-                            className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
+                            className={`flex h-9 items-center gap-2 rounded-lg px-2 sm:px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
                         >
                             <Settings className="size-4" /><span className="hidden max-w-48 truncate lg:inline">{identity?.displayName ?? t.settings.title}</span>
                         </Link>

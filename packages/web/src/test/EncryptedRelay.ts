@@ -1,4 +1,4 @@
-import { relayNamespaceId, type GroupAccessV2, type GroupId, type Transport, type TransportEntry } from '@fair-money/core';
+import { relayNamespaceId, type GroupAccessV3, type GroupId, type Transport, type TransportEntry } from '@fair-money/core';
 
 /** Test transport stores exactly the opaque envelopes used by the production relay. */
 export class EncryptedRelay {
@@ -6,7 +6,7 @@ export class EncryptedRelay {
     readonly capabilities = new Map<string, string>();
     readonly unavailable = new Set<string>();
     readonly discardWrites = new Set<string>();
-    transport = (access: GroupAccessV2): Transport => {
+    transport = (access: GroupAccessV3): Transport => {
         let connected = false;
         const namespaceId = relayNamespaceId(access);
         const assertAccess = () => {
@@ -27,6 +27,18 @@ export class EncryptedRelay {
             async disconnect() { connected = false; },
             async disconnectAll() { connected = false; },
             publishEntry: publish, publishDisposableEntry: publish,
+            publishEntries: async (groupId, entries) => {
+                for (const entry of entries) await publish(groupId, entry);
+                if (entries.some(entry => !this.namespaces.get(namespaceId)?.has(entry.operationId))) {
+                    throw new Error('Relay did not retain published records');
+                }
+            },
+            getOperationIds: async () => { assertAccess(); return [...this.namespaces.get(namespaceId)?.keys() ?? []]; },
+            getOperationsByIds: async (_groupId, ids) => {
+                assertAccess();
+                const requested = new Set(ids);
+                return structuredClone([...this.namespaces.get(namespaceId)?.values() ?? []].filter(record => requested.has(record.operationId)));
+            },
             getOperations: async () => { assertAccess(); return structuredClone([...this.namespaces.get(namespaceId)?.values() ?? []]); },
             consumeEntries: async () => { throw new Error('Not a disposable namespace'); },
             onEntry() {}, onConnectionState() {},

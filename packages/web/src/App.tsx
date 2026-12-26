@@ -29,10 +29,10 @@ function CutoverNotice() {
   const { locale } = useI18n();
   return (
     <Alert role="status">
-      <strong>{locale === 'de' ? 'Geplante Umstellung am 1. Januar 2027.' : 'Planned reset on January 1, 2027.'}</strong>{' '}
+      <strong>{locale === 'de' ? 'Fair Money verwendet jetzt Protokoll v3.' : 'Fair Money now uses protocol v3.'}</strong>{' '}
       {locale === 'de'
-        ? 'Bestehende Identitäten, Gruppen, Einladungen und Sicherungen werden mit der neuen App-Version inkompatibel. Exportiere wichtige Abrechnungen vorher als CSV und sichere deine Daten.'
-        : 'Existing identities, groups, invitations and backups will be incompatible with the new app version. Export important group statements as CSV and back up your data beforehand.'}{' '}
+        ? 'Bisherige Identitäten, Gruppen und Einladungen gehören zum abgelösten Protokoll. Erstelle eine neue Identität oder importiere eine v3-Sicherung.'
+        : 'Previous identities, groups and invitations belong to the retired protocol. Create a new identity or import a v3 backup.'}{' '}
       <a className="font-medium underline" href="https://github.com/Tobael/fair-money/issues/1">{locale === 'de' ? 'Details zur Umstellung' : 'Cutover details'}</a>
     </Alert>
   );
@@ -54,7 +54,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/impressum" element={<PublicLayout><Impressum /></PublicLayout>} />
         <Route path="/privacy" element={<PublicLayout><PrivacyPolicy /></PublicLayout>} />
-        <Route path="*" element={<Onboarding />} />
+        <Route path="*" element={<><CutoverNotice /><Onboarding /></>} />
       </Routes>
       </Suspense>
     );
@@ -90,7 +90,6 @@ export default function App() {
     <BrowserRouter>
       <I18nProvider>
         <AppProvider>
-          <CutoverNotice />
           <AppRoutes />
         </AppProvider>
       </I18nProvider>

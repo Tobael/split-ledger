@@ -7,12 +7,6 @@ on:
       - 'docs/**'
       - 'website/**'
       - '.github/workflows/documentation.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - 'website/**'
-      - '.github/workflows/documentation.yml'
   workflow_dispatch:
 
 permissions:
@@ -38,25 +32,3 @@ jobs:
         working-directory: website
       - run: npm run build
         working-directory: website
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        with:
-          path: website/build
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy documentation
-        id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

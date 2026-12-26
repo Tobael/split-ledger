@@ -17,7 +17,7 @@ Ein Relay speichert verschlüsselte Nachrichten. Betreiber sehen Gruppenbereiche
 cp .env.relay.example .env.relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml up -d --build
 docker compose --env-file .env.relay -f docker-compose.relay.yml ps
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
 Der Zustandscheck bestätigt den Start des HTTP-Prozesses und das Öffnen der Datenbank. DNS, TLS, WebSocket-Weiterleitung und Gruppenzugang sind gesondert zu testen.
@@ -30,11 +30,11 @@ relay.example.org {
 }
 ```
 
-Als Relay-Adresse dient dann `wss://relay.example.org/ws`. Prüfe auch `https://relay.example.org/api/v2/health`.
+Als Relay-Adresse dient dann `wss://relay.example.org/ws/v3`. Prüfe auch `https://relay.example.org/api/v3/health`.
 
 ## Relay in der App wählen
 
-Öffne **Einstellungen** und speichere unter **Relay-Server** eine sichere WebSocket-Adresse wie `wss://relay.example.org/ws`. Diese lokale Wahl gilt für neue Gruppen des Browsers.
+Öffne **Einstellungen** und speichere unter **Relay-Server** eine sichere WebSocket-Adresse wie `wss://relay.example.org/ws/v3`. Diese lokale Wahl gilt für neue Gruppen des Browsers.
 
 Bestehende Gruppen, Einladungen und lokale Zugänge behalten das bisherige Relay. Ein Umzug benötigt einen ausdrücklichen Protokollvorgang, damit alle Mitglieder dasselbe Ziel verwenden. Wer über eine Einladung beitritt, erhält URL und Zugangsberechtigung automatisch. Das Relay kann aus den verschlüsselten Daten weder Inhalte noch private Schlüssel ableiten.
 
@@ -52,11 +52,11 @@ labels:
   - traefik.docker.network=external_network
 ```
 
-Traefik benötigt dafür weder eine eigene `/ws`-Route noch eine zusätzliche Middleware. Prüfe nach dem Start beide Zugänge.
+Traefik benötigt dafür weder eine eigene `/ws/v3`-Route noch eine zusätzliche Middleware. Prüfe nach dem Start beide Zugänge.
 
 ```bash
-curl --fail https://relay.example.org/api/v2/health
-npx wscat -c wss://relay.example.org/ws
+curl --fail https://relay.example.org/api/v3/health
+npx wscat -c wss://relay.example.org/ws/v3
 ```
 
 ## Konfiguration
@@ -102,7 +102,7 @@ Gesamtverbrauch und größte Bereiche abfragen.
 
 ```bash
 printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
-  | curl --fail --config - 'https://relay.example.org/api/v2/admin/storage?limit=25'
+  | curl --fail --config - 'https://relay.example.org/api/v3/admin/storage?limit=25'
 ```
 
 **Der folgende Befehl sperrt einen Bereich und löscht alle dort gespeicherten Daten dauerhaft.** Prüfe zuerst die Gruppen-ID.
@@ -110,7 +110,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
 ```bash
 GROUP_ID=00000000-0000-4000-8000-000000000000
 printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
-  | curl --fail --request DELETE --config - "https://relay.example.org/api/v2/admin/namespaces/$GROUP_ID"
+  | curl --fail --request DELETE --config - "https://relay.example.org/api/v3/admin/namespaces/$GROUP_ID"
 ```
 
 Die Sperre gilt nur auf diesem Relay. Sie identifiziert keine Person und belegt keinen Missbrauch. Mitglieder behalten ihre lokale Gruppe, können diesen Bereich auf dem gesperrten Relay aber nicht neu anlegen. Ersetze einen offengelegten Verwaltungstoken sofort.
@@ -136,10 +136,10 @@ Verschlüssele Sicherungen, beschränke den Zugriff und teste die Wiederherstell
 
 ```bash
 docker compose --env-file .env.relay -f docker-compose.relay.yml stop relay
-docker compose --env-file .env.relay -f docker-compose.relay.yml run --rm --no-deps --entrypoint sh relay -c 'rm -f /app/data/relay.db /app/data/relay.db-shm /app/data/relay.db-wal'
+docker compose --env-file .env.relay -f docker-compose.relay.yml run --rm --no-deps --entrypoint sh relay -c 'rm -f /app/data/relay-v3.db /app/data/relay-v3.db-shm /app/data/relay-v3.db-wal'
 docker cp relay-backup/. "$(docker compose --env-file .env.relay -f docker-compose.relay.yml ps -q relay):/app/data/"
 docker compose --env-file .env.relay -f docker-compose.relay.yml start relay
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
 Clients prüfen die abgerufenen Vorgänge kryptografisch. Nach der Sicherung veröffentlichte Daten können zunächst fehlen.
@@ -151,10 +151,10 @@ git pull --ff-only
 docker compose --env-file .env.relay -f docker-compose.relay.yml build --pull relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml up -d relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml ps
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
-Lies vorher die Änderungshinweise. Protokoll v2 bietet keine Migration aufgegebener v1-Datenbanken.
+Lies vorher die Änderungshinweise. Das Relay verwendet `relay-v3.db`.
 
 ## Betriebsgrenzen
 
@@ -164,4 +164,4 @@ Lies vorher die Änderungshinweise. Protokoll v2 bietet keine Migration aufgegeb
 - Protokolliere weder Abfrageparameter, WebSocket-Inhalte, Einladungslinks, Berechtigungen noch entschlüsselte Clientdaten.
 - Bei Datenbankverlust geht die Serverkopie verloren. Mitglieder mit den benötigten lokalen Vorgängen können sie wieder bereitstellen.
 
-Die Relay- und Web-Container laufen ohne Root-Rechte. Bestehende eingebundene SQLite-Verzeichnisse müssen bei gestopptem Relay für UID/GID 1000 beschreibbar sein. Das Projekt-Deployment sichert die vorhandene SQLite-Datenbank und ändert die Besitzrechte beim gestoppten Relay automatisch. Das Secret `SSH_KNOWN_HOSTS` enthält den unabhängig geprüften Ed25519-Host-Schlüssel mit dem Alias `fair-money-production`. Die eigene Traefik-Middleware liefert CSP, no-referrer, nosniff und HSTS für ein Jahr; Cloudflare überschreibt HSTS derzeit mit max-age=0.
+Die Relay- und Web-Container laufen ohne Root-Rechte. Eingebundene SQLite-Verzeichnisse müssen vor dem Start für UID/GID 1000 beschreibbar sein. Der Projektbetrieb verwendet `/docker-compose-services/fair-money-data`. Das Secret `SSH_KNOWN_HOSTS` enthält den unabhängig geprüften Ed25519-Host-Schlüssel mit dem Alias `fair-money-production`. Die eigene Traefik-Middleware liefert CSP, no-referrer, nosniff und HSTS für ein Jahr; Cloudflare überschreibt HSTS derzeit mit max-age=0.

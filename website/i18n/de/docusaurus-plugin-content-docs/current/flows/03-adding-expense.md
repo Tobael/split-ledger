@@ -28,7 +28,7 @@ Im Dashboard bleiben archivierte Gruppen in der Summe. Die Archivwahl gilt nur f
 
 ## Teilen und importieren
 
-Unter **Abrechnung teilen und CSV exportieren** kannst du Namen, Salden und Vorschläge vor dem Teilen prüfen. Die unverschlüsselte CSV enthält außerdem Beschreibungen, Kategorien, eine Zeile pro positivem Ausgabenanteil und Zahlungseinträge. Gib sie nur an vertraute Personen weiter. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-export-recovery.md).
+Unter **Abrechnung teilen und CSV exportieren** kannst du Namen, Salden und Vorschläge vor dem Teilen prüfen. Die unverschlüsselte CSV enthält außerdem Beschreibungen, Kategorien, eine Zeile pro positivem Ausgabenanteil und Zahlungseinträge. Gib sie nur an vertraute Personen weiter. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-backup.md).
 
 1. Öffne in der Zielgruppe **Splitwise-CSV importieren** und wähle den UTF-8-Gruppenexport. Unterstützt werden deutsche und englische Kopfzeilen, Komma oder Semikolon, bis zu 2 MB, 100 Personen und 1.000 Buchungen.
 2. Ordne jeder Personenspalte einen eigenen Platz zu. Die Gruppenleitung kann fehlende Plätze direkt anlegen. Prüfe die Zuordnung auch bei automatisch erkannten Namen.

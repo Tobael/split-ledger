@@ -6,7 +6,6 @@ export type Signature = string & { readonly __brand: "Signature" };
 export type Hash = string & { readonly __brand: "Hash" };
 export type GroupId = string & { readonly __brand: "GroupId" };
 
-export type SigningSuite = 'ed25519' | 'ml-dsa-65';
 
 export interface SigningKeyPair {
     publicKey: PublicKey;
@@ -21,7 +20,7 @@ export interface RootIdentity {
 
 export interface DeviceIdentity {
     deviceKeyPair: SigningKeyPair;
-    keyAgreementSeed?: string;
+    keyAgreementSeed: string;
     rootPublicKey: PublicKey;
     deviceName: string;
 }

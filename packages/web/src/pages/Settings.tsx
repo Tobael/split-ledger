@@ -9,7 +9,7 @@ import {
     decryptIdentity,
     readFileAsText,
 } from '../utils/identity-export';
-import { signingSuiteForKey, type GroupId } from '@fair-money/core';
+import { type GroupId } from '@fair-money/core';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -30,8 +30,7 @@ function shortPublicKey(key: string): string {
 export function Settings() {
     const {
         identity, updateIdentity, deleteIdentity, groups, currentDeviceRevoked, persistenceStatus, protectStorage,
-        getAuthorizedDevicesV2, revokeDeviceV2,
-        upgradeDeviceSigningKey,
+        getAuthorizedDevicesV3, revokeDeviceV3,
         exportIdentityBackup, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
     } = useApp();
     const { t, locale, setLocale, temporaryLocale } = useI18n();
@@ -60,18 +59,18 @@ export function Settings() {
     useEffect(() => {
         if (!identity || !groups) return;
         const loadDevices = async () => {
-            const devices = await getAuthorizedDevicesV2();
+            const devices = await getAuthorizedDevicesV3();
             setAuthorizedDevices(devices);
         };
         loadDevices();
-    }, [groups, identity, getAuthorizedDevicesV2]);
+    }, [groups, identity, getAuthorizedDevicesV3]);
 
     const handleRevoke = async (deviceKey: string) => {
         setBusy(true);
         setStatus(null);
         try {
-            await revokeDeviceV2(deviceKey);
-            setAuthorizedDevices(await getAuthorizedDevicesV2());
+            await revokeDeviceV3(deviceKey);
+            setAuthorizedDevices(await getAuthorizedDevicesV3());
             setStatus({ type: 'success', msg: t.settings.deviceRevoked });
         } catch {
             setStatus({ type: 'error', msg: t.settings.revokeFailed });
@@ -80,22 +79,10 @@ export function Settings() {
         }
     };
 
-    const handleSigningUpgrade = async () => {
-        setBusy(true);
-        setStatus(null);
-        try {
-            await upgradeDeviceSigningKey();
-            setStatus({ type: 'success', msg: t.settings.signingUpgradeSuccess });
-        } catch {
-            setStatus({ type: 'error', msg: t.settings.signingUpgradeFailed });
-        } finally { setBusy(false); }
-    };
-
     if (!identity) return null;
 
     const pubkeyShort = shortPublicKey(identity.rootKeyPair.publicKey);
     const devicePubkeyShort = shortPublicKey(identity.device.deviceKeyPair.publicKey);
-    const identityAlgorithm = signingSuiteForKey(identity.rootKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519';
 
     const handleExport = async () => {
         if (exportPassword.length < 12) {
@@ -249,7 +236,7 @@ export function Settings() {
                                 setRelayUrl(event.target.value);
                                 setRelayStatus(null);
                             }}
-                            placeholder="wss://relay.example.org/ws"
+                            placeholder="wss://relay.example.org/ws/v3"
                             autoCapitalize="none"
                             autoCorrect="off"
                             spellCheck={false}
@@ -278,19 +265,11 @@ export function Settings() {
                             {identity.device.deviceName} <span className="text-xs font-normal text-muted">({t.settings.thisDevice})</span>
                         </div>
                         <code className="text-xs text-muted">{devicePubkeyShort}</code>
-                        <div className="text-xs text-muted">{signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519'}</div>
                     </div>
                     <span className={`rounded-full px-2 py-1 text-xs font-medium ${currentDeviceRevoked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
                         {currentDeviceRevoked ? t.settings.deviceRevokedLabel : t.common.active}
                     </span>
                 </div>
-
-                {!currentDeviceRevoked && signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ed25519' && (
-                    <div className="mt-4 space-y-2">
-                        <p className="text-sm text-muted">{t.settings.signingUpgradeDescription}</p>
-                        <Button variant="secondary" disabled={busy} onClick={() => void handleSigningUpgrade()}>{t.settings.signingUpgradeButton}</Button>
-                    </div>
-                )}
 
                 {/* Other Devices */}
                 {[...authorizedDevices.keys()].some((key) => key !== identity.device.deviceKeyPair.publicKey) && (
@@ -398,7 +377,7 @@ export function Settings() {
             <Card className="animate-fade-in stagger-4">
                 <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5" />{t.settings.securityTitle}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                    {[t.settings.securityIdentity(identityAlgorithm), t.settings.securitySigned, t.settings.securityRelay].map((text, i) => (
+                    {[t.settings.securityIdentity('ML-DSA-65'), t.settings.securitySigned, t.settings.securityRelay].map((text, i) => (
                         <div key={i} className="flex gap-3 text-sm text-muted">
                             <KeyRound className="mt-0.5 size-4 shrink-0 text-ink" />
                             <span>{text}</span>

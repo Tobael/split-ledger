@@ -5,29 +5,29 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 ## Erste Prüfung der Bereitstellung
 
 1. Öffne die Webdomain. Die Einrichtung muss ohne Konsolenfehler starten.
-2. Prüfe die erfolgreiche v2-Antwort unter `https://<relay-domain>/api/v2/health`.
-3. Im Projektbetrieb muss `/api/v2/admin/storage` ohne Anmeldung `401` liefern. Mit Verwaltungstoken dürfen nur Anzahlen, Bytes, Zeitstempel und undurchsichtige Bereichs-IDs erscheinen.
-4. Prüfe die Verbindung zu `wss://<relay-domain>/ws` über die Relay-Domain.
+2. Prüfe HTTP 200 und die Zustandsantwort unter `https://<relay-domain>/api/v3/health`.
+3. Im Projektbetrieb muss `/api/v3/admin/storage` ohne Anmeldung `401` liefern. Mit Verwaltungstoken dürfen nur Anzahlen, Bytes, Zeitstempel und undurchsichtige Bereichs-IDs erscheinen.
+4. Prüfe die Verbindung zu `wss://<relay-domain>/ws/v3` über die Relay-Domain.
 5. Lege eine Identität an und lade neu. Die Identität muss erhalten bleiben.
 
 ## Persönliche Einladung
 
 1. Erstelle auf A eine Gruppe mit benannten freien Plätzen.
 2. Erstelle für eine Person eine Einladung und öffne sie auf B.
-3. Nur die vorgesehene Person darf auf B erscheinen. Übernimm den Platz und prüfe Gruppe, Bestätigung, Hauptadresse und Hinweis zum App-Symbol. Öffne die Hauptadresse und prüfe, ob die Gruppe erscheint.
+3. Nimm A offline, sobald das Relay die Einladung hat. Auf B darf nur der vorgesehene Platz erscheinen. Wähle einmal **Gruppe beitreten** und prüfe, ob die Gruppe geöffnet, das Gerät aufgenommen und die Gruppe in der Übersicht angezeigt wird.
 4. Öffne den Link in einem isolierten Profil. Die erneute Übernahme muss scheitern.
 5. Ersetze eine ungenutzte Einladung. Nur der neue Link darf funktionieren.
-6. Prüfe das Präfix `1.` bei neuen persönlichen Links und das richtige Ziel bei einer ungenutzten älteren JSON-Einladung.
+6. Prüfe das authentifizierte Präfix `9.` vor einem Gruppenschlüsselwechsel und `10.` danach. Ungültige oder nicht unterstützte Formate müssen abgelehnt werden.
 
 ## Offene Gruppeneinladung
 
-1. Erstelle mindestens zwei freie Plätze und einen offenen Link mit Präfix `2.`. Teile dieselbe vollständige URL über WhatsApp mit zwei verschiedenen Identitäten.
-2. Auf B dürfen nur freie Plätze erscheinen. Übernimm einen und prüfe, dass der andere frei bleibt.
-3. Übernimm auf einem neuen Gerät C mit demselben Link den anderen Platz. Beide Personen müssen erscheinen. Auf B soll der Link die vorhandene Gruppe ohne erneute Übernahme anbieten.
-4. Öffne den Link bei voller Gruppe mit einer dritten Identität. Prüfe den Hinweis auf fehlende freie Plätze. Lege einen weiteren Platz an und übernimm ihn mit demselben Link.
-5. Lade bei zwei freien Plätzen den Link auf zwei Geräten. Übernimm gleichzeitig verschiedene Plätze und prüfe die Übereinstimmung. Versuche anschließend denselben Platz auf beiden Geräten. Nur eine Identität darf gewinnen, die andere einen verbleibenden Platz wählen.
+1. Erstelle mindestens zwei freie Plätze und einen offenen Link mit Präfix `9.` beziehungsweise `10.` nach einem Schlüsselwechsel. Teile dieselbe vollständige URL über WhatsApp mit zwei verschiedenen Identitäten.
+2. Öffne den Link auf B. Übernimm einen freien Platz, während A offline ist. Die Gruppe muss sich öffnen und der andere Platz frei bleiben.
+3. Übernimm mit demselben Link auf C den anderen Platz. Verbinde A wieder und prüfe, ob beide Personen erscheinen. Auf B soll der Link die vorhandene Gruppe öffnen.
+4. Öffne den Link bei voller Gruppe mit einer dritten Identität. Prüfe den Hinweis auf fehlende Plätze. Lege einen neuen Platz an und übernimm ihn mit demselben Link.
+5. Übernimm gleichzeitig verschiedene Plätze auf zwei Geräten. Prüfe die Übereinstimmung. Wiederhole den Versuch für denselben Platz. Eine Identität erhält ihn, die andere kann einen freien Platz wählen.
 6. Setze einen belegten Platz zurück. Der alte Link darf ihn nicht mehr vergeben. Prüfe, dass eine neue Einladung den bisherigen Verlauf erhält.
-7. Wähle bei voller Gruppe **Alle offenen Einladungen widerrufen**. Ergänze einen Platz. Alte Links müssen als widerrufen gelten. Prüfe in einer separaten Gruppe, dass eine unbenutzte ältere offene Einladung im Format 1 nur eine Übernahme erlaubt.
+7. Wähle bei voller Gruppe **Alle offenen Einladungen widerrufen**. Ergänze einen Platz. Alte Links müssen als widerrufen gelten.
 
 ## Ausgaben und Korrekturen
 
@@ -46,13 +46,13 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 4. Stelle die Gruppe auf A wieder her, trage den Rest ein und prüfe den ausgeglichenen Saldo und zwei Zahlungen im Verlauf.
 5. Erfasse in einer separaten Testgruppe auf zwei Geräten derselben zahlenden Person offline je eine Zahlung in derselben Währung. Nach dem Abgleich müssen beide Einträge erhalten und als parallel markiert sein. Prüfe, dass aufeinanderfolgende Zahlungen ohne Warnung erscheinen.
 
-## Ausgaben und Datenaustausch in 1.0.0
+## Ausgaben und Datenaustausch
 
 1. Teile 1,001 KWD zu 25 und 75 Prozent auf. Erwartet werden 0,250 und 0,751. Wiederhole die Ausgabe, prüfe das Datum und teste Anteile von 2 zu 1. Verwende für JPY nur ganze Einheiten.
 2. Filtere nach Person, Datum, Währung und Kategorie. Korrigiere und entferne eine Ausgabe. Prüfe Original, Korrektur, Aufhebung und Summen nach dem Neustart.
 3. Importiere eine Testdatei mit einer Dublette und einer unausgeglichenen Zeile. Prüfe Zuordnung, Abbruch, erneuten Import und den Abgleich auf dem zweiten Gerät. Vergleiche die CSV mit der Abrechnungsvorschau.
 4. Storniere eine doppelte Testzahlung mit dem ursprünglichen Zahler. Prüfe auf dem anderen Gerät den Saldo. Öffne als Gruppenleitung einen deaktivierten Platz und prüfe, dass nur eine neu ausgestellte Einladung funktioniert.
-5. Aktualisiere ein Testprofil von 0.9.0 über `/reload.html`. Prüfe Identität, Gruppe und Einstellungen. Öffne ab RC.2 zwei Fenster. Prüfe bei einem Update den automatischen Wechsel im unberührten Fenster einschließlich URL-Fragment. Ein offener Entwurf im zweiten Fenster muss bis zum Seitenwechsel erhalten bleiben. Prüfe das manuelle Neuladen in den Einstellungen und den nächsten Offlinestart.
+5. Öffne zwei Fenster desselben Testprofils und stelle einen aktualisierten kompatiblen v3-Build bereit. Prüfe Identität, Gruppe und Einstellungen. Prüfe bei einem Update den automatischen Wechsel im unberührten Fenster einschließlich URL-Fragment. Ein offener Entwurf im zweiten Fenster muss bis zum Seitenwechsel erhalten bleiben. Prüfe das manuelle Neuladen in den Einstellungen und den nächsten Offlinestart.
 
 ## Austauschbares Relay
 
@@ -71,9 +71,16 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 5. B muss den Widerruf anzeigen und Bearbeitung und Verwaltung sperren. A bleibt nutzbar. Frühere Vorgänge von B bleiben sichtbar.
 6. Erstelle nach dem Export je eine Gruppe auf den ursprünglichen Geräten A und B. Beide Gruppen müssen nach dem Abgleich ohne neuen Export auf beiden Geräten bearbeitbar sein. Wiederhole den Test mit einer per Einladung beigetretenen Gruppe.
 7. Lösche auf B eine Gruppe lokal, lade neu und synchronisiere. Nur A behält die Gruppe. Entferne vorübergehend den Ursprung einer Gruppe vom Test-Relay. Prüfe den Wartehinweis und die Wiederherstellung durch ein vollständiges Mitglied ohne neuen Export.
-8. Importiere eine fehlerhafte Sicherung. Bestehende Identität, Geräte, Verzeichnis und Gruppen müssen erhalten bleiben. Verwende eine aktuelle Sicherung mit Verlauf. Die App lehnt ältere Dateien mit reinen Zugangsdaten ab.
-9. Prüfe ML-DSA-65 für neue Stamm- und Geräteschlüssel. Importiere eine ältere Ed25519-Identität. Stammidentität und Gruppen müssen bleiben, das neue Gerät muss ML-DSA-65 nutzen.
-10. Trenne ein bestehendes Ed25519-Gerät mit lokalem Verlauf vom Netz. Aktualisiere den Geräteschlüssel in den Einstellungen. Prüfe lokale Bearbeitung, Widerruf des alten Schlüssels, Sichtbarkeit alter Ausgaben nach Neuladen und Verteilung der Änderungen nach Wiederverbindung.
+8. Importiere eine fehlerhafte Sicherung. Bestehende Identität, Geräte, Verzeichnis und Gruppen müssen erhalten bleiben. Verwende eine vollständige authentifizierte Sicherung mit Verlauf.
+9. Prüfe ML-DSA-65 für Stamm- und Geräteschlüssel sowie den unabhängigen ML-KEM-768-Geräteschlüssel. Eine Sicherung mit nicht unterstützter Version darf lokale Daten nicht ersetzen.
+10. Prüfe, dass eine Einladung mit nicht unterstütztem Format abgelehnt wird und eine gültige Einladung den sofortigen Beitritt ermöglicht. Die Navigation muss das vollständige Fragment erhalten.
+
+## Gruppenschlüsselwechsel
+
+1. Erstelle eine Gruppe mit drei bestätigten Mitgliedern und synchronisiere ihre Geräte.
+2. Entferne ein Mitglied als Ersteller. Prüfe, dass seine neuen Finanzvorgänge nach dem kausalen Ausschluss keine Wirkung haben.
+3. Sobald die verbleibenden Mitglieder passende Geräteschlüssel veröffentlicht haben, prüfe den Wechsel auf die neue Schlüsselepoche. Neue Einladungen verwenden `10.`.
+4. Prüfe, dass ein zwischenzeitlich offline gebliebenes Mitglied den Wechsel beim Abgleich erhält und den Verlauf weiterhin nutzen kann. Das entfernte Mitglied erhält keine neuen Epochenschlüssel.
 
 ## Messenger unter iOS und Android
 

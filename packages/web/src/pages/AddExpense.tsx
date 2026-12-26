@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
-import { MAX_AMOUNT_MINOR_UNITS_V2, type GroupId, type GroupStateV2, type ExpenseDataV2 } from '@fair-money/core';
+import { MAX_AMOUNT_MINOR_UNITS_V3, type GroupId, type GroupStateV3, type ExpenseDataV3 } from '@fair-money/core';
 import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from '../utils/expense-splits';
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
 import { ArrowLeft, Check, X } from 'lucide-react';
@@ -17,18 +17,18 @@ type Mode = 'equal' | 'custom' | 'percent' | 'shares';
 export function AddExpense() {
     const groupId = useParams().id as GroupId;
     const [params] = useSearchParams();
-    const { getGroupStateV2 } = useApp();
+    const { getGroupStateV3 } = useApp();
     const { t } = useI18n();
-    const [group, setGroup] = useState<GroupStateV2 | null>();
+    const [group, setGroup] = useState<GroupStateV3 | null>();
     const edit = params.get('edit');
     const source = edit ?? params.get('copy');
 
     useEffect(() => {
         let active = true;
-        void getGroupStateV2(groupId).then(result => { if (active) setGroup(result); },
+        void getGroupStateV3(groupId).then(result => { if (active) setGroup(result); },
             () => { if (active) setGroup(null); });
         return () => { active = false; };
-    }, [groupId, getGroupStateV2]);
+    }, [groupId, getGroupStateV3]);
 
     const entry = source && group?.expenses[source];
     if (group === null || (group && source && (!entry || entry.status !== 'effective' || entry.expense.importedPayment))) {
@@ -41,10 +41,10 @@ export function AddExpense() {
 }
 
 function ExpenseForm({ group, edit, initial, originalDate }: {
-    group: GroupStateV2; edit: string | null; initial?: ExpenseDataV2; originalDate?: number;
+    group: GroupStateV3; edit: string | null; initial?: ExpenseDataV3; originalDate?: number;
 }) {
     const navigate = useNavigate();
-    const { identity, createExpenseV2, correctExpenseV2 } = useApp();
+    const { identity, createExpenseV3, correctExpenseV3 } = useApp();
     const { t, locale } = useI18n();
     const labels = t.addExpense;
     const groupId = group.groupId as GroupId;
@@ -77,7 +77,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
     const validParts = parts.every(Number.isSafeInteger);
     const sum = validParts ? parts.reduce((acc, n) => acc + n, 0) : NaN;
     function preview() {
-        if (!(total > 0) || total > MAX_AMOUNT_MINOR_UNITS_V2 || !eligible.length) return null;
+        if (!(total > 0) || total > MAX_AMOUNT_MINOR_UNITS_V3 || !eligible.length) return null;
         if (mode === 'equal') return equalParticipantSplits(ids, total, excluded);
         if (mode === 'custom') return sum === total ? Object.fromEntries(ids.map((id, i) => [id, parts[i]])) : null;
         return weightedSplits(ids, total, parts, percent);
@@ -106,14 +106,14 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
         if (!splits || !ids.includes(paidBy) || !description.trim() || !date || submitting) return;
         setSubmitting(true);
         setFailed(false);
-        const expense: ExpenseDataV2 = {
+        const expense: ExpenseDataV3 = {
             description: description.trim(), amountMinorUnits: total, currency, expenseDate: date, paidBy, splits,
             ...(category.trim() ? { category: category.trim() } : {}),
             ...(initial?.importedPayment ? { importedPayment: true } : {}),
         };
         try {
-            if (edit) await correctExpenseV2(groupId, edit, expense, reason.trim() || labels.correctionReason);
-            else await createExpenseV2(groupId, expense);
+            if (edit) await correctExpenseV3(groupId, edit, expense, reason.trim() || labels.correctionReason);
+            else await createExpenseV3(groupId, expense);
             navigate(`/group/${groupId}`);
         } catch {
             setFailed(true);
@@ -146,7 +146,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                             </Select>
                         </div>
                     </div>
-                    {total > MAX_AMOUNT_MINOR_UNITS_V2 && <Alert>{locale === 'de' ? 'Der Betrag überschreitet das Limit.' : 'The amount exceeds the limit.'} {formatMoney(BigInt(MAX_AMOUNT_MINOR_UNITS_V2), currency, locale)}</Alert>}
+                    {total > MAX_AMOUNT_MINOR_UNITS_V3 && <Alert>{locale === 'de' ? 'Der Betrag überschreitet das Limit.' : 'The amount exceeds the limit.'} {formatMoney(BigInt(MAX_AMOUNT_MINOR_UNITS_V3), currency, locale)}</Alert>}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                             <Label htmlFor="expense-date">{labels.date}</Label>

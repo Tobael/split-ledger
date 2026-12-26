@@ -18,4 +18,4 @@ The user journey starts with a person paying for a shared expense. Every layer o
 
 The [system architecture](01-architecture.md) introduces the client and relay. Follow it through the [data model](02-data-models.md), [cryptographic flows](03-crypto-flows.md), and [operation validation](04-ledger-validation.md) to understand how an expense becomes authenticated local history. The [synchronization protocol](05-sync-protocol.md) explains how that history reaches other devices, and the [relay design](06-relay-server.md) explains what happens on the server.
 
-The [threat model](07-threat-model.md) and [cryptographic agility](15-cryptographic-agility.md) describe security assumptions and planned improvements. For exact formats and rules, use the [protocol v2 specification](../protocol/v2/README.md).
+The [threat model](07-threat-model.md) and [cryptographic agility](15-cryptographic-agility.md) describe security assumptions and planned improvements. For exact formats and rules, use the [protocol v3 specification](../protocol/v3/README.md).

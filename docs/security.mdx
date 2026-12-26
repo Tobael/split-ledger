@@ -17,27 +17,27 @@ Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bil
 
 - The HTTPS path carries the encrypted invitation. The browser leaves the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) (`#key=…`) out of the web request. The app running in the browser can read it, as can anyone who receives the full message.
 - The app uses that one invitation key to open an AES-256-GCM encrypted package containing the group secret, relay access and proof material for the claim. The relay access token alone cannot decrypt expenses.
-- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. For new links the app signs a bound proof for each request and keeps the capability signing seed out of the history. The creator checks the identity code and confirms the request. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
+- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. The app signs a bound proof for each request and keeps the capability signing seed out of the history. The creator checks the identity code and confirms the request. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
 
 ## Inside the encrypted bill
 
 Here’s what Fair Money did for the cabin example, using a new group and new keys. Check **Show encryption details** to explore all 20 steps and inspect the complete ciphertext in hex. The values come from a test run with fictional data.
 
-1. **Sign.** Mia’s identity key authorizes her phone’s signing key. The app records the amount as 12,000 euro cents, with three shares of 4,000. It includes the group, payer, participant IDs and references to prior operations. SHA-256 of the standardized unsigned content gives the record ID. The device signs the full canonical content with a protocol prefix using [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final). Older Ed25519 credentials sign a prefixed record ID.
+1. **Sign.** Mia’s identity key authorizes her phone’s signing key. The app records the amount as 12,000 euro cents, with three shares of 4,000. It includes the group, payer, participant IDs and references to prior operations. SHA-256 of the standardized unsigned content gives the record ID. The device signs the full canonical content with a protocol prefix using [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final).
 2. **Derive the key.** Each phone independently derives the same 32-byte key from the random 32-byte group secret using [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html). The group ID is the salt. A fixed label identifies the relay encryption format.
 3. **Encrypt.** For each upload the phone chooses a fresh random 12-byte nonce. [AES-256-GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final) encrypts the signed JSON, including the signature. It also authenticates the envelope version, group ID and record ID as additional data.
 4. **Verify.** Changing a ciphertext byte or moving it under a different record ID causes authentication to fail. Anyone with the group key can encrypt a new message, so the receiving phone also checks the [signature, history and permissions](design/04-ledger-validation.md). A valid signature identifies a key. It cannot prove that the cabin really cost €120.
 
-The signed example took **7,726 bytes**. Its [versioned envelope](protocol/v2/README.md) took **7,755 bytes** before Base64 encoding.
+The signed example took **7,726 bytes**. Its [versioned envelope](protocol/v3/README.md) took **7,755 bytes** before Base64 encoding.
 
 | Part | Bytes | What the relay sees |
 | --- | ---: | --- |
 | Version | 1 | Format number 1 |
 | Nonce | 12 | Random bytes for this encryption |
-| Ciphertext | 7,726 | Starts with `3b47f6d0fc211e608e20a8e2…` in hex |
+| Ciphertext | 7,726 | Starts with `611d025bb166a8d5ff40df03…` in hex |
 | Authentication tag | 16 | Bytes the recipient checks with the group key |
 
-The relay also receives the group ID, access token and record ID (here `3990e7ae…`). It can observe timing, sizes and connections. Encrypting the same entry again changes the nonce and ciphertext while the record ID stays the same.
+The relay also receives the group ID, access token and record ID (here `0a2299f6…`). It can observe timing, sizes and connections. Encrypting the same entry again changes the nonce and ciphertext while the record ID stays the same.
 
 ## Where protection ends
 

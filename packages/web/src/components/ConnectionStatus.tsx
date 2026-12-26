@@ -1,19 +1,27 @@
-import { useApp } from "../context/AppContext";
+import { CloudCheck, CloudOff, RefreshCw, WifiOff } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { useI18n } from '../i18n';
 
-export function ConnectionStatus() {
+const indicators = {
+    online: { icon: CloudCheck, colors: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
+    syncing: { icon: RefreshCw, colors: 'border-amber-300 bg-amber-100 text-amber-900' },
+    relayOffline: { icon: CloudOff, colors: 'border-amber-300 bg-amber-100 text-amber-900' },
+    deviceOffline: { icon: WifiOff, colors: 'border-rule bg-sage text-ink' },
+};
+
+export function ConnectionStatus({ online }: { online: boolean }) {
     const { syncStatus } = useApp();
-    const syncColor = syncStatus === "connected"
-        ? "bg-emerald-600 shadow-[0_0_6px_rgba(5,150,105,0.7)]"
-        : syncStatus === "connecting" || syncStatus === "reconnecting"
-            ? "bg-amber-600"
-            : "bg-gray-400";
+    const { t } = useI18n();
+    const state = !online ? 'deviceOffline'
+        : syncStatus === 'connected' ? 'online'
+        : syncStatus === 'disconnected' ? 'relayOffline'
+        : 'syncing';
+    const { icon: Icon, colors } = indicators[state];
 
     return (
-        <span
-            role="status"
-            aria-label={`Relay ${syncStatus}`}
-            title={`Relay: ${syncStatus}`}
-            className={`inline-block size-2 rounded-full ${syncColor}`}
-        />
+        <span role="status" className={`inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-xs font-semibold sm:gap-1.5 sm:px-2.5 ${colors}`}>
+            <Icon aria-hidden="true" className={`size-4 ${state === 'syncing' ? 'motion-safe:animate-spin' : ''}`} />
+            {t.connection[state]}
+        </span>
     );
 }

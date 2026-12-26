@@ -32,10 +32,10 @@ async function wsAddress(relay: RelayServer): Promise<string> {
     await new Promise((resolve) => setTimeout(resolve, 100));
     const address = relay.address();
     const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-    return `ws://${host}:${address.port}`;
+    return `ws://${host}:${address.port}/ws/v3`;
 }
 
-describe('protocol v2 relay', () => {
+describe('protocol v3 relay', () => {
     let relay: RelayServer;
     let baseUrl: string;
     let wsUrl: string;
@@ -44,13 +44,18 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 300));
         const address = relay.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        baseUrl = `http://${host}:${address.port}`; wsUrl = `ws://${host}:${address.port}`;
+        baseUrl = `http://${host}:${address.port}`; wsUrl = `ws://${host}:${address.port}/ws/v3`;
     });
     afterAll(async () => relay.close());
 
-    it('reports health', async () => { expect((await fetch(`${baseUrl}/api/v2/health`)).status).toBe(200); });
+    it('reports health', async () => { expect((await fetch(`${baseUrl}/api/v3/health`)).status).toBe(200); });
+    it('rejects the retired health and WebSocket endpoints', async () => {
+        expect((await fetch(`${baseUrl}/api/v2/health`)).status).toBe(404);
+        const ws = new WebSocket(wsUrl.replace('/ws/v3', '/ws'));
+        await expect(waitForOpen(ws)).rejects.toThrow('426');
+    });
     it('does not expose administration when no token is configured', async () => {
-        expect((await fetch(`${baseUrl}/api/v2/admin/storage`)).status).toBe(404);
+        expect((await fetch(`${baseUrl}/api/v3/admin/storage`)).status).toBe(404);
     });
     it('requires proof of work before registering a new namespace', async () => {
         const difficulty = 8;
@@ -78,7 +83,7 @@ describe('protocol v2 relay', () => {
             send(ws, invalid);
             expect((await response).type).toBe('ERROR');
         }
-        expect((await fetch(baseUrl + '/api/v2/health', { method: 'POST', body: 'x'.repeat(8192) })).status).toBe(413);
+        expect((await fetch(baseUrl + '/api/v3/health', { method: 'POST', body: 'x'.repeat(8192) })).status).toBe(413);
         const pong = waitForMessage<{ type: string }>(ws);
         send(ws, { type: 'PING' });
         expect((await pong).type).toBe('PONG');
@@ -159,9 +164,9 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         const address = limited.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        const first = new WebSocket(`ws://${host}:${address.port}`);
+        const first = new WebSocket(`ws://${host}:${address.port}/ws/v3`);
         await waitForOpen(first);
-        const second = new WebSocket(`ws://${host}:${address.port}`);
+        const second = new WebSocket(`ws://${host}:${address.port}/ws/v3`);
         await expect(waitForOpen(second)).rejects.toThrow('503');
         first.close();
         await limited.close();
@@ -200,7 +205,7 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         const address = quotaRelay.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        const ws = new WebSocket(`ws://${host}:${address.port}`);
+        const ws = new WebSocket(`ws://${host}:${address.port}/ws/v3`);
         await waitForOpen(ws);
         const id = groupId();
         const op = operationId();
@@ -290,7 +295,7 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 30));
         const address = adminRelay.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        const adminUrl = `http://${host}:${address.port}/api/v2/admin`;
+        const adminUrl = `http://${host}:${address.port}/api/v3/admin`;
         expect((await fetch(`${adminUrl}/storage`)).status).toBe(401);
         const headers = { authorization: `Bearer ${adminToken}` };
         const usageResponse = await fetch(`${adminUrl}/storage`, { headers });

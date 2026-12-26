@@ -17,7 +17,7 @@ const id = '00000000-0000-4000-8000-000000000001' as GroupId;
 const transports: RelayTransport[] = [];
 function client() {
     vi.stubGlobal('WebSocket', Socket);
-    const transport = new RelayTransport({ url: 'wss://relay.example/ws', groupCapabilities: { [id]: 'A'.repeat(43) }, requestTimeoutMs: 100 });
+    const transport = new RelayTransport({ url: 'wss://relay.example/ws/v3', groupCapabilities: { [id]: 'A'.repeat(43) }, requestTimeoutMs: 100 });
     transports.push(transport);
     return transport;
 }

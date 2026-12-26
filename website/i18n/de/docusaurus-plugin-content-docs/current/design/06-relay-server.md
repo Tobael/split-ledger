@@ -34,7 +34,7 @@ Die Registrierung belegt keine Herkunft aus Fair Money. Beliebige Clients könne
 
 Einmalbereiche benötigen eine ausdrückliche Einmalveröffentlichung. Ein berechtigter Abruf liest und löscht den Inhalt atomar. Eine Wiederholung scheitert. Für normale Gruppen ist diese Löschfunktion gesperrt.
 
-Die alte v1-Datenbank wird nicht migriert. Vor dem v2-Start muss sie entfernt werden.
+Das Relay öffnet `relay-v3.db` und verwendet den WebSocket-Pfad `/ws/v3`.
 
 ## Betrieb
 

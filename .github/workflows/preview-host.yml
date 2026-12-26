@@ -1,0 +1,122 @@
+name: Install branch previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [protocol-v3-cutover]
+    paths: [.github/workflows/preview-host.yml, scripts/previews/**]
+permissions:
+  contents: read
+  actions: read
+concurrency: fair-money-preview-host
+jobs:
+  install:
+    if: github.ref == 'refs/heads/protocol-v3-cutover' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connect WireGuard
+        env:
+          WIREGUARD_CONF: ${{ secrets.WIREGUARD_CONF }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y wireguard-tools
+          sudo ln -sf "$(command -v resolvectl)" /usr/local/bin/resolvconf
+          # Ubuntu 26.04 confines wg-quick to /etc/wireguard via AppArmor.
+          sudo install -d -m 700 /etc/wireguard
+          printf '%s\n' "$WIREGUARD_CONF" | sudo install -m 600 /dev/stdin /etc/wireguard/wg0.conf
+          sudo wg-quick up wg0
+
+      - name: Install SSH credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SECRET_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  StrictHostKeyChecking yes' '  BatchMode yes' '  HostKeyAlias fair-money-production' '  HostKeyAlgorithms ssh-ed25519' > ~/.ssh/config
+          chmod 600 ~/.ssh/id_rsa ~/.ssh/known_hosts ~/.ssh/config
+          ssh-keygen -y -f ~/.ssh/id_rsa >/dev/null
+          ssh-keygen -F fair-money-production -f ~/.ssh/known_hosts >/dev/null
+      - name: Check out the trusted preview installer
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the homelab preview service
+        env:
+          USERNAME: ${{ secrets.SSH_USER }}
+          HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
+        run: |
+          set -euo pipefail
+          target="$USERNAME@$HOSTNAME_PREVIEW"
+          for attempt in 1 2 3 4; do
+            if ssh -o ConnectTimeout=15 -o ServerAliveInterval=20 "$target" \
+              'install -d -m 700 ~/.local/share/fair-money-previews ~/.config/systemd/user'; then
+              break
+            fi
+            test "$attempt" -lt 4
+            sleep 10
+          done
+          scp -o ConnectTimeout=20 scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.gateway,Dockerfile.docs,docs.conf,hosted.config.cjs} \
+            "$target:.local/share/fair-money-previews/"
+          scp -o ConnectTimeout=20 scripts/previews/fair-money-previews.{service,timer} "$target:.config/systemd/user/"
+          ssh -o ConnectTimeout=20 -o ServerAliveInterval=20 "$target" 'bash -s' <<'REMOTE'
+            set -euo pipefail
+            cd ~/.local/share/fair-money-previews
+            docker network inspect external_network --format '{{.Name}}'
+            docker inspect traefik --format '{{.State.Status}}'
+            if [ "$(loginctl show-user "$(id -un)" -p Linger --value)" = yes ]; then
+              systemctl --user daemon-reload
+              systemctl --user enable --now fair-money-previews.timer
+              systemctl --user start --no-block fair-money-previews.service
+              systemctl --user is-active fair-money-previews.timer
+            else
+              # Keep the existing crontab and install only our own recurring entry.
+              entry='*/5 * * * * cd "$HOME/.local/share/fair-money-previews" && flock -n preview.lock python3 -B reconcile.py 2>&1 | logger -t fair-money-previews'
+              current="$(crontab -l 2>/dev/null || true)"
+              if ! grep -Fxq "$entry" <<< "$current"; then
+                printf '%s\n%s\n' "$current" "$entry" | crontab -
+              fi
+              echo 'Preview cron installed'
+            fi
+          REMOTE
+      - name: Verify the deployed containers
+        if: github.ref == 'refs/heads/protocol-v3-cutover'
+        env:
+          USERNAME: ${{ secrets.SSH_USER }}
+          HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            for attempt in {1..60}; do
+              result="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0].conclusion')"
+              if [[ "$result" == success ]]; then break; fi
+              if [[ -n "$result" && "$result" != null ]]; then exit 1; fi
+              sleep 10
+            done
+            test "$result" = success
+          fi
+          ssh -o ServerAliveInterval=20 "$USERNAME@$HOSTNAME_PREVIEW" 'bash -s' <<'REMOTE'
+            set -euo pipefail
+            cd ~/.local/share/fair-money-previews
+            flock -w 900 preview.lock python3 -B reconcile.py
+            for container in fm-preview-main-docs-1 fm-preview-protocol-v3-cutover-docs-1 fm-preview-protocol-v3-cutover-gateway-1; do
+              docker inspect "$container" --format '{{.Name}} {{.State.Health.Status}}'
+            done
+            for container in fm-preview-main-docs-1 fm-preview-protocol-v3-cutover-docs-1; do
+              docker exec "$container" wget -q -O /dev/null http://127.0.0.1:8080/docs/
+              docker exec "$container" wget -q -O /dev/null http://127.0.0.1:8080/docs/de/
+            done
+            docker exec fm-preview-protocol-v3-cutover-gateway-1 wget -q -O /dev/null http://127.0.0.1:8080/api/v3/health
+          REMOTE
+      - name: Disconnect WireGuard
+        if: always()
+        run: |
+          if sudo test -f /etc/wireguard/wg0.conf; then
+            sudo wg-quick down wg0 || true
+            sudo rm -f /etc/wireguard/wg0.conf
+          fi

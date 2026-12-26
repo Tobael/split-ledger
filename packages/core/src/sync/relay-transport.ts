@@ -110,7 +110,6 @@ export class RelayTransport implements Transport {
     private readonly admissionSolves = new Map<string, Promise<string>>();
     private readonly pendingAdmissionMessages = new Map<string, Record<string, unknown>>();
 
-    private readonly legacyInventories = new Map<string, TransportEntry[]>();
     private readonly publishRetryAt = new Map<string, number>();
     private entryHandlers: OnEntryHandler[] = [];
     private connectionStateHandlers: OnConnectionStateHandler[] = [];
@@ -252,17 +251,10 @@ export class RelayTransport implements Transport {
 
     async getOperationIds(groupId: GroupId): Promise<string[]> {
         const entries = await this.readPages(groupId, { inventory: true });
-        if (entries.some(entry => entry.encryptedOperation)) this.legacyInventories.set(groupId, entries);
-        else this.legacyInventories.delete(groupId);
         return entries.map(entry => entry.operationId);
     }
 
     async getOperationsByIds(groupId: GroupId, ids: readonly string[]): Promise<TransportEntry[]> {
-        const cached = this.legacyInventories.get(groupId);
-        if (cached) {
-            const requested = new Set(ids);
-            return cached.filter(entry => requested.has(entry.operationId));
-        }
         const entries: TransportEntry[] = [];
         let bytes = 0;
         const deadline = Date.now() + 120_000;
@@ -294,6 +286,7 @@ export class RelayTransport implements Transport {
                     await this.waitForRateLimit(groupId, error.retryAfterMs);
                 }
             }
+            if (selection?.inventory && page.entries.some(entry => entry.encryptedOperation)) throw new Error('Relay requires an update for inventory synchronization');
             if (!selection?.inventory && page.entries.some(entry => !entry.encryptedOperation)) throw new Error('Missing relay ciphertext');
             bytes += page.entries.reduce((total, entry) => total + entry.encryptedOperation.length, 0);
             if (bytes > 96 * 1024 * 1024) throw new Error('Relay download limit exceeded');
@@ -569,7 +562,6 @@ export class RelayTransport implements Transport {
 
     private cleanup(): void {
         this.cancelConnection?.();
-        this.legacyInventories.clear();
         for (const controller of this.admissionControllers.values()) controller.abort();
         this.admissionControllers.clear();
         this.admissionProofs.clear();

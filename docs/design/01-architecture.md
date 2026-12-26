@@ -15,7 +15,7 @@ flowchart LR
     Web --> Core
     Core --> Relay[Selected self-hosted relay]
     Relay --> Cipher[(Encrypted operations)]
-    Core --> Service[v2 group service]
+    Core --> Service[v3 group service]
     Service --> WebStore[(Context-local IndexedDB)]
 ```
 
@@ -34,7 +34,7 @@ The HTTPS invite domain serves the join page. Installed web apps may have a sepa
 ```mermaid
 flowchart TD
     UI[Shared React UI] --> App[Application services]
-    App --> Protocol[Protocol v2]
+    App --> Protocol[Protocol v3]
     App --> Storage[Storage interfaces]
     App --> Transport[Transport interface]
     UI --> Shell[Static service worker cache]

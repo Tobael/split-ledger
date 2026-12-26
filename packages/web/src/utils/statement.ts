@@ -1,7 +1,7 @@
-import { computeSettlements, type GroupStateV2 } from '@fair-money/core';
+import { computeSettlements, type GroupStateV3 } from '@fair-money/core';
 import { decimal, formatMoney, localDate, precision } from './money';
 
-export function paymentPlans(group: GroupStateV2) {
+export function paymentPlans(group: GroupStateV3) {
     return Object.entries(group.balances).sort(([a], [b]) => a.localeCompare(b)).map(([currency, balances]) => {
         const entries = Object.entries(balances).filter(([, amount]) => amount);
         const active = entries.filter(([id]) => group.participants[id].status !== 'disabled');
@@ -9,7 +9,7 @@ export function paymentPlans(group: GroupStateV2) {
     });
 }
 
-export function statement(group: GroupStateV2, locale: string) {
+export function statement(group: GroupStateV3, locale: string) {
     const de = locale === 'de';
     const lines = [group.groupName];
     if (Object.values(group.settlements).some(entry => entry.concurrent)) {
@@ -35,7 +35,7 @@ function csvCell(value: string, index: number) {
     return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-export function statementCsv(group: GroupStateV2) {
+export function statementCsv(group: GroupStateV3) {
     const rows: string[][] = [['Type', 'Date', 'Description', 'Category', 'Currency', 'From', 'To', 'Amount']];
     const name = (id: string) => group.participants[id].displayName;
     for (const entry of Object.values(group.expenses)) {

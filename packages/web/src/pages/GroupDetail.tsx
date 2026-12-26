@@ -4,9 +4,8 @@ import { useApp, type InviteLink } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import {
     type GroupId,
-    type GroupStateV2,
+    type GroupStateV3,
     hasOpenBalance,
-    hash,
 } from '@fair-money/core';
 import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -26,19 +25,19 @@ export function GroupDetail() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const location = useLocation();
-    const { getGroupStateV2, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
+    const { getGroupStateV3, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
     const { t } = useI18n();
     const groupId = id as GroupId;
-    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV2 | null | 'error' }>();
+    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV3 | null | 'error' }>();
 
     useEffect(() => {
         let active = true;
-        void getGroupStateV2(groupId).then(
+        void getGroupStateV3(groupId).then(
             (state) => { if (active) setLoaded({ groupId, state }); },
             () => { if (active) setLoaded({ groupId, state: 'error' }); },
         );
         return () => { active = false; };
-    }, [getGroupStateV2, groupId, lastUpdate]);
+    }, [getGroupStateV3, groupId, lastUpdate]);
 
     const handleDeleteGroup = async () => {
         try {
@@ -94,15 +93,15 @@ export function GroupDetail() {
             <strong>{t.groupDetail.waitingForMemberTitle}</strong>
             <p>{t.groupDetail.waitingForMemberText}</p>
         </Alert>}
-        <ProtocolV2GroupDetail key={state.groupId} state={state} onDelete={handleDeleteGroup} />
+        <ProtocolV3GroupDetail key={state.groupId} state={state} onDelete={handleDeleteGroup} />
     </>;
 }
 
-function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDelete: () => Promise<void> }) {
+function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDelete: () => Promise<void> }) {
     const { t, locale } = useI18n();
     const {
-        applyChanges, identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
-        renameParticipantV2, disableParticipantV2, resetParticipantV2,
+        identity, createParticipantSlotV3, issueInviteV3, revokeOpenInvitesV3,
+        renameParticipantV3, disableParticipantV3, resetParticipantV3,
     } = useApp();
     const groupId = state.groupId as GroupId;
     const [participantName, setParticipantName] = useState('');
@@ -140,36 +139,36 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
 
     const addParticipant = () => runParticipantAction(t.groupDetail.addParticipantFailed, async () => {
         if (!participantName.trim()) return;
-        await createParticipantSlotV2(groupId, participantName);
+        await createParticipantSlotV3(groupId, participantName);
         setParticipantName('');
     });
 
     const replaceInvite = (participantId: string) => runParticipantAction(t.groupDetail.inviteFailed, async () => {
-        const link = await issueInviteV2(groupId, { scope: 'targeted', participantId });
+        const link = await issueInviteV3(groupId, { scope: 'targeted', participantId });
         setInviteLinks((current) => ({ ...current, [participantId]: link }));
     });
 
     const createGenericInvite = () => runParticipantAction(t.groupDetail.inviteFailed, async () => {
-        const link = await issueInviteV2(groupId, { scope: 'any-unclaimed-slot-reusable' });
+        const link = await issueInviteV3(groupId, { scope: 'any-unclaimed-slot-reusable' });
         setGenericInviteLinks((current) => [...current, link]);
     });
 
     const revokeOpenInvites = () => runParticipantAction(t.groupDetail.revokeOpenInvitesFailed, async () => {
-        await revokeOpenInvitesV2(groupId);
+        await revokeOpenInvitesV3(groupId);
         setGenericInviteLinks([]);
     });
 
     const saveParticipantName = (participantId: string) => runParticipantAction(t.groupDetail.renameParticipantFailed, async () => {
-        await renameParticipantV2(groupId, participantId, editedParticipantName);
+        await renameParticipantV3(groupId, participantId, editedParticipantName);
         setEditingParticipantId(null);
     });
 
     const disableParticipant = (participantId: string) => runParticipantAction(
-        t.groupDetail.disableParticipantFailed, () => disableParticipantV2(groupId, participantId),
+        t.groupDetail.disableParticipantFailed, () => disableParticipantV3(groupId, participantId),
     );
 
     const resetParticipant = (participantId: string) => runParticipantAction(
-        t.groupDetail.resetParticipantFailed, () => resetParticipantV2(groupId, participantId),
+        t.groupDetail.resetParticipantFailed, () => resetParticipantV3(groupId, participantId),
     );
 
     return (
@@ -225,16 +224,6 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                                         </div>
                                     )}
                                 </div>
-                                {isCreator && state.pendingClaims?.filter(claim => claim.participantId === participant.participantId).map(claim => (
-                                    <div key={claim.claimOperationId} className="mt-2 space-y-2 rounded-lg bg-sage p-3 text-sm">
-                                        <p>{locale === 'de' ? 'Beitrittsanfrage. Prüfe den Code mit der eingeladenen Person.' : 'Join request. Verify the code with the invited person.'}</p>
-                                        <strong className="font-mono">{hash(new TextEncoder().encode(claim.claimantRootPublicKey)).slice(0, 32)}</strong>
-                                        <Button size="sm" disabled={participantBusy} onClick={() => void runParticipantAction(t.groupDetail.inviteFailed,
-                                            () => applyChanges(state, [{ type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.claimOperationId }]))}>
-                                            {locale === 'de' ? 'Beitritt bestätigen' : 'Approve join'}
-                                        </Button>
-                                    </div>
-                                ))}
                                 {isCreator && participant.status === 'unclaimed' && (
                                     <div className="mt-2 flex flex-col gap-2">
                                         {invitedParticipants.has(participant.participantId) || link ? (

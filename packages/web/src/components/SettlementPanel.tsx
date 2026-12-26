@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { MAX_AMOUNT_MINOR_UNITS_V2, type GroupId, type GroupStateV2 } from '@fair-money/core';
+import { MAX_AMOUNT_MINOR_UNITS_V3, type GroupId, type GroupStateV3 } from '@fair-money/core';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { paymentPlans } from '../utils/statement';
@@ -22,9 +22,9 @@ function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
 }) {
     const { t: { groupDetail: text }, locale } = useI18n();
     const id = useId();
-    const [value, setValue] = useState(() => decimal(Math.min(maximum, MAX_AMOUNT_MINOR_UNITS_V2), precision(currency)).replace('.', locale === 'de' ? ',' : '.'));
+    const [value, setValue] = useState(() => decimal(Math.min(maximum, MAX_AMOUNT_MINOR_UNITS_V3), precision(currency)).replace('.', locale === 'de' ? ',' : '.'));
     const amount = amountToMinorUnits(value, precision(currency));
-    const valid = amount > 0 && amount <= Math.min(maximum, MAX_AMOUNT_MINOR_UNITS_V2);
+    const valid = amount > 0 && amount <= Math.min(maximum, MAX_AMOUNT_MINOR_UNITS_V3);
     const formatted = valid ? formatMoney(BigInt(amount), currency, locale) : '';
     return (
         <div className="mt-2 space-y-2">
@@ -43,9 +43,9 @@ function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
     );
 }
 
-export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: string }) {
+export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: string }) {
     const { t: { groupDetail: text }, locale } = useI18n();
-    const { createSettlementV2, applyChanges } = useApp();
+    const { createSettlementV3, applyChanges } = useApp();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
     const payments = Object.values(state.settlements).reverse();
@@ -94,7 +94,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: s
                                     </div>
                                     {from === myId ? (
                                         <PaymentEntry maximum={amount} currency={currency} recipient={name(to)} busy={busy}
-                                            onRecord={value => run(() => createSettlementV2(state.groupId as GroupId, from, to, value, currency))} />
+                                            onRecord={value => run(() => createSettlementV3(state.groupId as GroupId, from, to, value, currency))} />
                                     ) : <p className="mt-1 text-xs text-muted">
                                         {state.participants[from]?.status === 'unclaimed' ? text.invitePayer : text.payerMustSettle}
                                     </p>}

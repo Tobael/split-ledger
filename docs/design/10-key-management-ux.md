@@ -24,7 +24,7 @@ On mobile devices, onboarding recommends installing before creating an identity 
 
 ## Devices
 
-Users can inspect and revoke devices and enroll new devices through password-encrypted identity transfer. Device enrollment requires both the owning root identity signature and a device possession signature. Revocation is an operation and takes effect for peers that receive it. The device signing-key upgrade replaces a current Ed25519 device key with ML-DSA-65 while preserving the root identity and group history.
+Users can inspect and revoke devices and enroll new devices through password-encrypted identity transfer. Device enrollment requires both the owning root identity signature and a device possession signature. Revocation is an operation and takes effect for peers that receive it. All devices use ML-DSA-65 and an independent ML-KEM-768 credential.
 
 A QR device handoff must never embed the complete identity-transfer package. The package grows with group access material and exposes root and group secrets to cameras and screenshots. A future QR flow must contain only a compact, single-use locator and decryption key for a short-lived, end-to-end encrypted relay handoff. Until that flow exists, password-encrypted file export/import is the supported transfer path.
 

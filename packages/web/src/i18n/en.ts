@@ -304,9 +304,8 @@ export interface Translations {
         importSuccess: string;
         renameSuccess: string;
         importWarning: string;
+        retiredBackup: string;
         importError: string;
-        accessOnlyBackup: string;
-        recoveryGuide: string;
         wrongPassword: string;
         authorizedDevices: string;
         unknownDevice: string;
@@ -321,10 +320,6 @@ export interface Translations {
         groupAccessCount: (count: number) => string;
         securityTitle: string;
         securityIdentity: (algorithm: string) => string;
-        signingUpgradeDescription: string;
-        signingUpgradeButton: string;
-        signingUpgradeSuccess: string;
-        signingUpgradeFailed: string;
         securitySigned: string;
         securityRelay: string;
         languageTitle: string;
@@ -344,6 +339,10 @@ export interface Translations {
         groups: string;
     };
     connection: {
+        online: string;
+        syncing: string;
+        relayOffline: string;
+        deviceOffline: string;
         offline: string;
         relayUnavailable: string;
     };
@@ -431,7 +430,7 @@ const en: Translations = {
         waitingForMember: 'This relay does not currently have the group history. Ask another group member with this group on their device to come online, then try again.',
         missingInviteKey: 'The invite link is missing its decryption key. Copy the complete original link from the message and paste it here.',
         invalidInvite: 'The invite link could not be verified. Paste the complete original link or ask the sender for a new invitation.',
-        unsupportedInviteVersion: 'This invitation requires a newer version of Fair Money. Update or reload the app and try again.',
+        unsupportedInviteVersion: 'This invitation uses an unsupported protocol. Ask the group creator for a new link or update Fair Money.',
         loadInvite: 'Load invite',
         invitedAs: 'You were invited as',
         chooseParticipant: 'Choose your participant identity',
@@ -555,7 +554,7 @@ const en: Translations = {
         revokeOpenInvites: 'Revoke all open invites',
         openInviteGroupFull: 'All participant slots are currently claimed. Existing open invitations can be used again for newly added slots until you revoke them.',
         revokeOpenInvitesFailed: 'Could not revoke all open invitations. Reload the group and try again.',
-        genericInviteHelp: 'Share only with the group. Each new identity can claim one free slot. The link covers future slots until revoked.',
+        genericInviteHelp: 'Share only with the group. Anyone with the link can claim one free slot per identity without your approval. The link covers future slots until revoked.',
         confirmReplaceInvite: 'Replace this invitation? All earlier links for this participant will stop working.',
         confirmRevokeOpenInvites: 'Revoke all outstanding open invitations? The shared links will stop authorizing new claims.',
         inviteFailed: 'Could not create the invitation. Reload the group and try again.',
@@ -659,9 +658,8 @@ const en: Translations = {
         importSuccess: 'Identity imported successfully',
         renameSuccess: 'Name updated successfully!',
         importWarning: 'This will replace your current identity. Make sure you have a backup.',
+        retiredBackup: 'This backup belongs to the retired protocol. Create a new identity or import a protocol v3 backup.',
         importError: 'Failed to import identity',
-        accessOnlyBackup: 'This older backup has no group history. Export again from a device that still shows your expenses.',
-        recoveryGuide: 'Recover an older identity export',
         wrongPassword: 'Wrong password',
         authorizedDevices: 'Authorized Devices',
         unknownDevice: 'Unknown Device',
@@ -676,10 +674,6 @@ const en: Translations = {
         groupAccessCount: (count: number) => `${count} ${count === 1 ? 'group' : 'groups'}`,
         securityTitle: 'Security',
         securityIdentity: (algorithm: string) => `${algorithm} cryptographic identity`,
-        signingUpgradeDescription: 'Upgrade this device to ML-DSA-65 and revoke its previous device key. Your existing root identity, groups and history are retained.',
-        signingUpgradeButton: 'Upgrade device signing key',
-        signingUpgradeSuccess: 'Device signing key upgraded. Other devices will receive the revocation when they synchronize.',
-        signingUpgradeFailed: 'The device signing key could not be upgraded.',
         securitySigned: 'Signed, tamper-evident operation history',
         securityRelay: 'Disposable encrypted relays; complete history remains on member devices',
         languageTitle: 'Language',
@@ -689,7 +683,7 @@ const en: Translations = {
         relayUrlLabel: 'WebSocket relay URL',
         relaySaved: 'Relay preference saved',
         relayTemporary: 'New groups will use this relay until you reload. This browser could not save your preference.',
-        relayInvalid: 'Enter a valid secure relay URL, for example wss://relay.example.org/ws',
+        relayInvalid: 'Enter a valid secure relay URL, for example wss://relay.example.org/ws/v3',
         dangerZone: 'Danger Zone',
         dangerZoneDesc: 'Irreversibly delete your account, keys, and local data from this device. You will lose access to all groups unless you have a backup.',
         deleteAccount: 'Delete Account',
@@ -699,6 +693,10 @@ const en: Translations = {
         groups: 'Groups',
     },
     connection: {
+        online: 'Online',
+        syncing: 'Syncing',
+        relayOffline: 'Relay offline',
+        deviceOffline: 'Offline',
         offline: 'You are offline. Changes remain saved on this device and will synchronize when a connection returns.',
         relayUnavailable: 'Relay offline. You can keep working locally. Sync and invitations may be delayed.',
     },

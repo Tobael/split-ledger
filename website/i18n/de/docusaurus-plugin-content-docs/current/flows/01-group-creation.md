@@ -1,10 +1,17 @@
+---
+mdx:
+  format: mdx
+---
+
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
 # Gruppe erstellen
 
 Du kannst alle Mitreisenden eintragen und Ausgaben erfassen, bevor jemand die Einladung annimmt.
 
 ## So geht’s
 
-1. Öffne [Fair Money](https://money.betz.coffee) in deinem üblichen Browser. Wähle beim ersten Besuch einen Anzeigenamen und **Identität erstellen**.
+1. Öffne <a href={useDocusaurusContext().siteConfig.url}>Fair Money</a> in deinem üblichen Browser. Wähle beim ersten Besuch einen Anzeigenamen und **Identität erstellen**.
 2. Wähle **Neue Gruppe**, gib einen Namen ein und speichere. Die Währung wählst du bei jeder Ausgabe.
 3. Öffne die Gruppe und trage über **Teilnehmer hinzufügen** die anderen Personen ein.
 

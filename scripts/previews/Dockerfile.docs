@@ -1,0 +1,16 @@
+FROM node:24-alpine AS builder
+WORKDIR /build/website
+COPY website/package*.json ./
+RUN npm ci --ignore-scripts
+COPY website/ ./
+COPY docs/ ../docs/
+COPY hosted.config.cjs ./
+ARG FAIR_MONEY_DOMAIN
+RUN npm run build -- --config hosted.config.cjs
+
+FROM nginxinc/nginx-unprivileged:alpine
+USER root
+COPY docs.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /build/website/build/ /usr/share/nginx/html/docs/
+RUN chmod 644 /etc/nginx/conf.d/default.conf
+USER 101

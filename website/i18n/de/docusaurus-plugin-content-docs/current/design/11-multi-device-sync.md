@@ -9,7 +9,7 @@ Du kannst die Reise auf dem Smartphone beginnen und mit derselben Identität im 
 3. Wähle dort beim Einrichten den Import oder unter **Einstellungen** die Option **Identität und Gruppen importieren**. Wähle die Datei und gib das Passwort ein.
 4. Öffne deine Gruppen. Das neue Gerät erhält einen eigenen Schlüssel und kann den Verlauf sofort offline verwenden. Änderungen und neue Gruppen werden abgeglichen, sobald die Relays für das Verzeichnis und die Gruppen erreichbar sind.
 
-**Der Import ersetzt die Identität und alle lokalen Gruppen im Zielprofil.** Bewahre Datei und Passwort so auf, dass du auch bei Geräteverlust darauf zugreifen kannst. Für eine Datei ohne Verlauf gibt es eine [Anleitung für ältere Sicherungen](../identity-export-recovery.md).
+**Der Import ersetzt die Identität und alle lokalen Gruppen im Zielprofil.** Bewahre Datei und Passwort so auf, dass du auch bei Geräteverlust darauf zugreifen kannst. Die [Anleitung zur Identitätssicherung](../identity-backup.md) erklärt das aktuelle Dateiformat.
 
 ## Identität und Geräte
 

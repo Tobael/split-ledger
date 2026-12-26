@@ -85,6 +85,10 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
         server: httpServer,
         maxPayload: config.maxWsMessageSizeBytes,
         verifyClient(info, done) {
+            if (info.req.url !== "/ws/v3") {
+                done(false, 426, "Protocol v3 required");
+                return;
+            }
             const ip = rateLimitSource(clientIp(info.req, config));
             const allowed = (connectionsByIp.get(ip) ?? 0) < config.maxConnectionsPerIp && activeConnections < config.maxConnections;
             done(allowed, 503, 'Connection limit exceeded');

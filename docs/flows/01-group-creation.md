@@ -1,10 +1,17 @@
+---
+mdx:
+  format: mdx
+---
+
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
 # Create a group
 
 Start a group for the people who will share expenses, such as friends on a weekend trip. You can add everyone and record expenses before they accept an invitation.
 
 ## User flow
 
-1. Open [Fair Money](https://money.betz.coffee) in your usual browser. If this is your first visit, choose a display name and select **Create Identity**.
+1. Open <a href={useDocusaurusContext().siteConfig.url}>Fair Money</a> in your usual browser. If this is your first visit, choose a display name and select **Create Identity**.
 2. Select **New Group**, enter a group name and save. Choose a currency for each expense.
 3. Open the group and use **Add participant** to enter the other people's names.
 

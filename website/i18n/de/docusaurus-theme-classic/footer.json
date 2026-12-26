@@ -13,7 +13,7 @@
   },
   "link.item.label.Protocol specification": {
     "message": "Protokollspezifikation",
-    "description": "The label of footer link with label=Protocol specification linking to /protocol/v2/"
+    "description": "The label of footer link with label=Protocol specification linking to /protocol/v3/"
   },
   "link.item.label.Changelog": {
     "message": "Änderungen",

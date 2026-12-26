@@ -6,11 +6,11 @@ services:
       context: .
       dockerfile: Dockerfile.relay
     volumes:
-      - /docker-compose-services/splitledger-data:/app/data
+      - /docker-compose-services/fair-money-data:/app/data
     environment:
       PORT: "8443"
       HOST: "0.0.0.0"
-      DB_PATH: "/app/data/relay.db"
+      DB_PATH: "/app/data/relay-v3.db"
       RELAY_ADMIN_TOKEN: "${RELAY_ADMIN_TOKEN:-}"
       MAX_OPERATION_SIZE_BYTES: "${MAX_OPERATION_SIZE_BYTES:-65536}"
       MAX_OPERATIONS_PER_GROUP: "${MAX_OPERATIONS_PER_GROUP:-1000000}"
@@ -40,7 +40,7 @@ services:
     tmpfs: [/tmp]
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:8443/api/v2/health" ]
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:8443/api/v3/health" ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -48,7 +48,7 @@ services:
       - external_network
     labels:
       - "traefik.enable=true"
-      - traefik.http.routers.fair-money-relay.rule=Host(`${FAIR_MONEY_RELAY_DOMAIN:-${SPLITLEDGER_RELAY_DOMAIN}}`)
+      - traefik.http.routers.fair-money-relay.rule=Host(`${FAIR_MONEY_RELAY_DOMAIN:?Required}`)
       - traefik.http.routers.fair-money-relay.entrypoints=websecure
       - traefik.http.routers.fair-money-relay.priority=100
       - traefik.http.routers.fair-money-relay.tls=true
@@ -69,13 +69,11 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
-        FAIR_MONEY_DOMAIN: "${FAIR_MONEY_DOMAIN:-${SPLITLEDGER_DOMAIN}}"
-        VITE_RELAY_URL: "wss://${FAIR_MONEY_RELAY_DOMAIN:-${SPLITLEDGER_RELAY_DOMAIN}}/ws"
+        FAIR_MONEY_DOMAIN: "${FAIR_MONEY_DOMAIN:?Required}"
+        VITE_RELAY_URL: "wss://${FAIR_MONEY_RELAY_DOMAIN:?Required}/ws/v3"
     restart: unless-stopped
     networks:
-      external_network:
-        # Preserve the hostname used by the external Traefik file provider.
-        aliases: [splitledger-web]
+      - external_network
     labels:
       - traefik.enable=false
 

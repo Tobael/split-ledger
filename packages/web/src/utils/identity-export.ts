@@ -8,10 +8,10 @@
 const PBKDF2_ITERATIONS = 600_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
-const ENVELOPE_VERSION = 3;
+const ENVELOPE_VERSION = 4;
 
 interface EncryptedEnvelope {
-    v: 2 | typeof ENVELOPE_VERSION;
+    v: typeof ENVELOPE_VERSION;
     s: string;       // salt (base64)
     iv: string;      // iv (base64)
     ct: string;      // ciphertext (base64)
@@ -59,7 +59,7 @@ export async function encryptIdentity(identityJson: string, password: string): P
 
     const enc = new TextEncoder();
     const ciphertext = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('fair-money:identity-backup:3') },
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('fair-money:identity-backup:4') },
         key,
         enc.encode(identityJson),
     );
@@ -77,14 +77,15 @@ export async function encryptIdentity(identityJson: string, password: string): P
 // ─── Import ───
 
 export async function decryptIdentity(fileContent: string, password: string): Promise<string> {
-    let envelope: EncryptedEnvelope;
+    let envelope: { v?: number; s?: unknown; iv?: unknown; ct?: unknown } | null;
     try {
-        envelope = JSON.parse(fileContent) as EncryptedEnvelope;
+        envelope = JSON.parse(fileContent);
     } catch {
         throw new Error('INVALID_FILE');
     }
 
-    if ((envelope?.v !== ENVELOPE_VERSION && envelope?.v !== 2) || typeof envelope.s !== 'string'
+    if (envelope?.v === 2 || envelope?.v === 3) throw new Error('RETIRED_BACKUP');
+    if (envelope?.v !== ENVELOPE_VERSION || typeof envelope.s !== 'string'
         || typeof envelope.iv !== 'string' || typeof envelope.ct !== 'string') {
         throw new Error('INVALID_FILE');
     }
@@ -101,11 +102,11 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
         throw new Error('INVALID_FILE');
     }
 
-    const key = await deriveKey(password, salt, envelope.v === 2 ? 100_000 : PBKDF2_ITERATIONS);
+    const key = await deriveKey(password, salt);
 
     try {
         const plaintext = await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv, ...(envelope.v === 3 ? { additionalData: new TextEncoder().encode('fair-money:identity-backup:3') } : {}) },
+            { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('fair-money:identity-backup:4') },
             key,
             ciphertext,
         );
@@ -115,10 +116,10 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
     }
 }
 
-export function identityImportErrorKey(error: unknown): 'wrongPassword' | 'accessOnlyBackup' | 'importError' {
+export function identityImportErrorKey(error: unknown): 'wrongPassword' | 'retiredBackup' | 'importError' {
     if (error instanceof Error) {
         if (error.message === 'WRONG_PASSWORD') return 'wrongPassword';
-        if (error.message === 'ACCESS_ONLY_TRANSFER') return 'accessOnlyBackup';
+        if (error.message === 'RETIRED_BACKUP') return 'retiredBackup';
     }
     return 'importError';
 }

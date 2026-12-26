@@ -46,7 +46,7 @@ describe('relay admission transport', () => {
         vi.stubGlobal('WebSocket', CapturedWebSocket);
         const groupId = '00000000-0000-4000-8000-000000000001';
         const transport = new RelayTransport({
-            url: 'wss://relay.example/ws',
+            url: 'wss://relay.example/ws/v3',
             groupCapabilities: { [groupId]: 'A'.repeat(43) },
         });
         await transport.connect(groupId as never);

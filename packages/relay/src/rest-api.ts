@@ -19,13 +19,13 @@ export function createRestApi(db: RelayDatabase, config: RelayConfig): Hono {
 
     // ─── Health ───
 
-    app.get('/api/v2/health', (c) => {
+    app.get('/api/v3/health', (c) => {
         return c.json({
             status: 'ok',
         });
     });
 
-    app.use('/api/v2/admin/*', async (c, next) => {
+    app.use('/api/v3/admin/*', async (c, next) => {
         if (!config.adminToken) return c.json({ error: 'Not found' }, 404);
         if (!tokenMatches(c.req.header('authorization'), config.adminToken)) {
             return c.json({ error: 'Unauthorized' }, 401);
@@ -33,7 +33,7 @@ export function createRestApi(db: RelayDatabase, config: RelayConfig): Hono {
         await next();
     });
 
-    app.get('/api/v2/admin/storage', (c) => {
+    app.get('/api/v3/admin/storage', (c) => {
         const requestedLimit = Number(c.req.query('limit') ?? 25);
         const limit = Number.isSafeInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 25;
         return c.json({
@@ -46,7 +46,7 @@ export function createRestApi(db: RelayDatabase, config: RelayConfig): Hono {
         });
     });
 
-    app.delete('/api/v2/admin/namespaces/:groupId', (c) => {
+    app.delete('/api/v3/admin/namespaces/:groupId', (c) => {
         if (!db.deleteNamespace(c.req.param('groupId'))) return c.json({ error: 'Not found' }, 404);
         return c.body(null, 204);
     });

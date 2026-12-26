@@ -31,7 +31,6 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 | Platz anlegen, umbenennen oder sperren | Gruppenersteller |
 | Einladung ausstellen oder widerrufen | Gruppenersteller |
 | Platz anfragen | Aktive passende Einladung und Signatur der beitretenden Stammidentität |
-| Platz bestätigen | Gruppenersteller, mit Verweis auf die konkrete Anfrage |
 | Belegten Platz zurücksetzen | Ausdrücklicher Eingriff des Erstellers, endgültige Regel noch offen |
 | Ausgabe erstellen | Aktives Gerät eines aktiven Teilnehmers |
 | Korrigieren oder aufheben | Zusätzlich durch die signierte Bearbeitungsregel zugelassen |
@@ -44,12 +43,12 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 
 ## Wirksame Ausgaben
 
-`ExpenseCorrected` verweist bei neuen Korrekturen auf die signierte Erstellungs-ID. Frühere UUID-Verweise werden im kausalen Verlauf aufgelöst. Die Korrektur mit dem größten Paar `(lamportClock, operationId)` gilt. `ExpenseVoided` hebt die ursprüngliche Ausgabe auf. Frühere Vorgänge bleiben unverändert. Nur wirksame Ausgaben zählen für die Salden.
+`ExpenseCorrected` und `ExpenseVoided` verweisen auf die signierte Erstellungs-ID. Die Korrektur mit dem größten Paar `(lamportClock, operationId)` gilt. `ExpenseVoided` hebt die ursprüngliche Ausgabe auf. Frühere Vorgänge bleiben unverändert. Nur wirksame Ausgaben zählen für die Salden.
 
 ## Gesamtprüfung
 
-Die Prüfung ordnet Vorgänge topologisch nach ihren Vorgängern. Bei parallelen Vorgängen entscheidet nur bei Bedarf die festgelegte Reihenfolge. Lamport-Zähler helfen beim Sortieren, beweisen aber keine Abstammung. Siehe [Berechtigungsregeln](../protocol/v2/README.md#berechtigungen) und [Synchronisation](05-sync-protocol.md).
+Die Prüfung ordnet Vorgänge topologisch nach ihren Vorgängern. Bei parallelen Vorgängen entscheidet nur bei Bedarf die festgelegte Reihenfolge. Lamport-Zähler helfen beim Sortieren, beweisen aber keine Abstammung. Siehe [Berechtigungsregeln](../protocol/v3/README.md#berechtigungen) und [Synchronisation](05-sync-protocol.md).
 
-Neue Gruppen verwenden die Sicherheitsrichtlinie 1. Der Ersteller einer älteren Gruppe signiert einen Aktivierungsprüfpunkt mit seinem vorhandenen Verlauf. Widerrufe und das Entfernen eines Teilnehmers binden den bekannten kausalen Verlauf. Finanzvorgänge der betroffenen Identität außerhalb dieses Verlaufs wirken sich nicht auf die Salden aus.
+Alle Gruppen verwenden die Sicherheitsrichtlinie 1. Widerrufe und das Entfernen eines Teilnehmers binden den bekannten kausalen Verlauf. Finanzvorgänge der betroffenen Identität außerhalb dieses Verlaufs wirken sich nicht auf die Salden aus.
 
 Die Zahlungsprojektion begrenzt Beträge in allen Gruppen auf den kausalen und anhand der Vorgangsreihenfolge berechneten offenen Saldo. Überzählige Ansprüche bleiben ohne Saldoeffekt im signierten Verlauf. Widerspruch und Storno machen nur angerechnete Zahlungen rückgängig.

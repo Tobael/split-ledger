@@ -31,7 +31,7 @@ export default defineConfig({
   server: {
     proxy: {
       // Proxy WebSocket connections to the relay server
-      '/ws': {
+      '/ws/v3': {
         target: 'ws://localhost:8443',
         ws: true,
         changeOrigin: true,

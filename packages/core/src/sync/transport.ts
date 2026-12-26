@@ -38,7 +38,7 @@ export interface Transport {
     /** Publish an encrypted operation to a group. */
     publishEntry(groupId: GroupId, entry: TransportEntry): Promise<void>;
     /** Publish an encrypted operation set with bounded batches and retention checks. */
-    publishEntries?(groupId: GroupId, entries: readonly TransportEntry[]): Promise<void>;
+    publishEntries(groupId: GroupId, entries: readonly TransportEntry[]): Promise<void>;
 
     /** Publish one encrypted blob into a namespace that may be consumed exactly once. */
     publishDisposableEntry(groupId: GroupId, entry: TransportEntry): Promise<void>;
@@ -46,9 +46,9 @@ export interface Transport {
     /** Fetch every currently available operation through cursor pagination. */
     getOperations(groupId: GroupId): Promise<TransportEntry[]>;
 
-    /** Optional lightweight inventory and authenticated-envelope selection. */
-    getOperationIds?(groupId: GroupId): Promise<string[]>;
-    getOperationsByIds?(groupId: GroupId, ids: readonly string[]): Promise<TransportEntry[]>;
+    /** Lightweight inventory and authenticated-envelope selection. */
+    getOperationIds(groupId: GroupId): Promise<string[]>;
+    getOperationsByIds(groupId: GroupId, ids: readonly string[]): Promise<TransportEntry[]>;
 
     /** Atomically fetch and delete a disposable opaque namespace. */
     consumeEntries(groupId: GroupId): Promise<TransportEntry[]>;

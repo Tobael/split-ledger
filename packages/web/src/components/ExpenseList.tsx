@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
-import type { ExpenseDataV2, GroupStateV2, GroupId } from '@fair-money/core';
+import type { ExpenseDataV3, GroupStateV3, GroupId } from '@fair-money/core';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
 import { formatMoney, localDate } from '../utils/money';
@@ -12,7 +12,7 @@ import { Label } from './ui/label';
 import { Input, Select } from './ui/input';
 import { ConfirmationAction } from './ConfirmationAction';
 
-function Breakdown({ expense, group }: { expense: ExpenseDataV2; group: GroupStateV2 }) {
+function Breakdown({ expense, group }: { expense: ExpenseDataV3; group: GroupStateV3 }) {
     const { locale, t } = useI18n();
     const money = (value: number) => formatMoney(BigInt(value), expense.currency, locale);
     return (
@@ -26,7 +26,7 @@ function Breakdown({ expense, group }: { expense: ExpenseDataV2; group: GroupSta
     );
 }
 
-function History({ group, id }: { group: GroupStateV2; id: string }) {
+function History({ group, id }: { group: GroupStateV3; id: string }) {
     const { locale, t: { groupDetail: text } } = useI18n();
     const entry = group.expenses[id];
     const current = entry.status === 'effective' ? entry.effectiveOperationId : entry.voidOperationId;
@@ -47,10 +47,10 @@ function History({ group, id }: { group: GroupStateV2; id: string }) {
 
 const initial = { query: '', category: '', payer: '', currency: '', from: '', to: '' };
 
-export function ExpenseList({ group }: { group: GroupStateV2 }) {
+export function ExpenseList({ group }: { group: GroupStateV3 }) {
     const { t, locale } = useI18n();
     const text = t.groupDetail;
-    const { voidExpenseV2 } = useApp();
+    const { voidExpenseV3 } = useApp();
     const [order, setOrder] = useState('newest');
     const [filters, setFilters] = useState(initial);
     const [failed, setFailed] = useState(false);
@@ -90,7 +90,7 @@ export function ExpenseList({ group }: { group: GroupStateV2 }) {
     );
     const remove = async (id: string) => {
         setFailed(false);
-        try { await voidExpenseV2(group.groupId as GroupId, id, text.voidExpenseReason); }
+        try { await voidExpenseV3(group.groupId as GroupId, id, text.voidExpenseReason); }
         catch { setFailed(true); }
     };
 

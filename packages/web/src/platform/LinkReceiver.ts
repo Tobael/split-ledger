@@ -6,7 +6,7 @@ export interface LinkReceiver {
     subscribe(handler: LinkHandler): () => void;
 }
 
-/** Extract an invite reference, preserving a v2 fragment decryption key when present. */
+/** Extract an invite reference, preserving a browser-local fragment decryption key when present. */
 export function inviteTokenFromUrl(input: string): string | null {
     try {
         const url = new URL(input);

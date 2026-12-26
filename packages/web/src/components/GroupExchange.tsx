@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Download, Share2, Upload } from 'lucide-react';
-import type { GroupStateV2 } from '@fair-money/core';
+import type { GroupStateV3 } from '@fair-money/core';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
 import { BrowserFileDownload } from '../platform/BrowserFileDownload';
@@ -16,7 +16,7 @@ import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { ConfirmationAction } from './ConfirmationAction';
 
-function SharePanel({ group }: { group: GroupStateV2 }) {
+function SharePanel({ group }: { group: GroupStateV3 }) {
     const { t, locale } = useI18n();
     const text = t.groupDetail;
     const [message, setMessage] = useState('');
@@ -51,7 +51,7 @@ function SharePanel({ group }: { group: GroupStateV2 }) {
 
 type Review = { data: SplitwiseData; newIds: string[]; ids: string[] };
 
-function ImportPanel({ group, isCreator }: { group: GroupStateV2; isCreator: boolean }) {
+function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boolean }) {
     const { t: { groupDetail: text }, locale } = useI18n();
     const { applyChanges } = useApp();
     const people = Object.values(group.participants).filter(person => person.status !== 'disabled');
@@ -165,7 +165,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV2; isCreator: boo
     );
 }
 
-export function GroupExchange({ group, isCreator }: { group: GroupStateV2; isCreator: boolean }) {
+export function GroupExchange({ group, isCreator }: { group: GroupStateV3; isCreator: boolean }) {
     return (
         <Card>
             <CardContent className="space-y-4 text-sm">

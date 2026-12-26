@@ -1,17 +1,19 @@
 ---
+mdx:
+  format: mdx
 slug: /guide/
 title: Dokumentation zu Fair Money
 sidebar_label: Einstieg
 description: Teile Ausgaben, lerne die Technik kennen oder betreibe und entwickle Fair Money selbst.
 ---
 
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
 # Dokumentation zu Fair Money
 
 Mit Fair Money erfasst ihr gemeinsame Ausgaben, teilt Kosten auf und gleicht offene Beträge aus. Das geht auch offline. Jedes Mitglied speichert den signierten Verlauf vor Ort. Manipulationen daran lassen sich erkennen. Die App verschlüsselt Änderungen, bevor sie diese über ein selbst betreibbares Relay austauscht.
 
-[Fair Money öffnen](https://money.betz.coffee) · [Was ist neu?](changelog.md)
-
-> **Geplante Umstellung am 1. Januar 2027.** Bestehende Testidentitäten, Gruppen, Einladungen und Sicherungen werden mit dem neuen Protokoll inkompatibel. Exportiere wichtige Abrechnungen vorher als CSV und sichere deine Daten. Den aktuellen Plan findest du im [GitHub-Issue](https://github.com/Tobael/fair-money/issues/1).
+<a href={useDocusaurusContext().siteConfig.url}>Fair Money öffnen</a> · [Was ist neu?](changelog.md)
 
 ## Ein gemeinsames Wochenende
 
@@ -27,13 +29,13 @@ Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und be
 
 Feste Teilnehmer-IDs ermöglichen Ausgaben vor dem Beitritt. Ein unveränderlicher, signierter Verlauf erlaubt gleichzeitige Änderungen. Die Verschlüsselung schützt die Inhalte beim Austausch über das Relay.
 
-Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Architektur, Datenmodell, Schlüssel, Prüfung, Synchronisation, Relay und Sicherheit. Die [Protokollspezifikation](protocol/v2/README.md) beschreibt die Datenformate und Testvektoren.
+Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Architektur, Datenmodell, Schlüssel, Prüfung, Synchronisation, Relay und Sicherheit. Die [Protokollspezifikation](protocol/v3/README.md) beschreibt die Datenformate und Testvektoren.
 
 ## Betrieb und Entwicklung
 
 - [Eigenes Relay betreiben](relay-self-hosting.md), Zugang absichern und Speicher begrenzen.
 - [Lokal entwickeln und Tests ausführen](development.md).
-- In der Referenz findest du die [Spezifikation](protocol/v2/README.md), Tests, technische Entscheidungen und Anleitungen zu älteren Sicherungen.
+- In der Referenz findest du die [Spezifikation](protocol/v3/README.md), Tests, technische Entscheidungen und Anleitungen zur Identitätssicherung.
 
 ## Projektstand
 

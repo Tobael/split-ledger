@@ -1,21 +1,21 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-    createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
+    createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV3, createRootIdentity, GroupServiceV3, IdentitySyncService,
     parseIdentityDirectoryRecord, signIdentityDirectoryRecord, projectIdentityDirectory, exchangeEncryptedSet,
-    generateKeyPair, appendCommandV2, relayNamespaceId, createRecordCipher, parseInviteV2,
-    type GroupAccessV2, type SyncIdentity,
+    relayNamespaceId, createRecordCipher, parseInviteV3,
+    type GroupAccessV3, type SyncIdentity,
 } from '@fair-money/core';
-import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
+import { IndexedDbOperationStorageV3 } from '../storage/IndexedDbOperationStorageV3';
 import { EncryptedRelay } from '../test/EncryptedRelay';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';
 
-const storages: IndexedDbOperationStorageV2[] = [];
+const storages: IndexedDbOperationStorageV3[] = [];
 const databases: string[] = [];
 function storage() {
     const name = `identity-sync-${crypto.randomUUID()}`;
     databases.push(name);
-    const value = new IndexedDbOperationStorageV2(name);
+    const value = new IndexedDbOperationStorageV3(name);
     storages.push(value);
     return value;
 }
@@ -27,72 +27,27 @@ afterEach(async () => {
         request.onerror = () => reject(request.error);
     })));
 });
-async function devices(legacy = false) {
+async function devices() {
     const source = storage();
-    const root = legacy ? { rootKeyPair: generateKeyPair('ed25519'), displayName: 'Alice', createdAt: Date.now() } : createRootIdentity('Alice');
-    const directoryAccess = createGroupAccessV2(crypto.randomUUID(), 'wss://directory.example/ws');
-    if (legacy) delete directoryAccess.relayCipherVersion;
-    const identity = { ...root, device: createDeviceIdentity(root.rootKeyPair, 'Phone', legacy ? 'ed25519' : 'ml-dsa-65'), directoryAccess };
+    const root = createRootIdentity('Alice');
+    const directoryAccess = createGroupAccessV3(crypto.randomUUID(), 'wss://directory.example/ws/v3');
+    const identity = { ...root, device: createDeviceIdentity(root.rootKeyPair, 'Phone'), directoryAccess };
     const sourceSync = new IdentitySyncService(source, identity);
     await sourceSync.registerDevice();
     const target = storage();
     const browser = await importIdentitySnapshot(await exportIdentitySnapshot(identity, source), 'Browser', target);
     return { source, target, identity, browser, sourceSync, targetSync: new IdentitySyncService(target, browser), relay: new EncryptedRelay() };
 }
-async function group(store: IndexedDbOperationStorageV2, identity: SyncIdentity, name: string, legacy = false) {
-    const service = new GroupServiceV2(store);
+async function group(store: IndexedDbOperationStorageV3, identity: SyncIdentity, name: string) {
+    const service = new GroupServiceV3(store);
     const state = await service.createGroup({ groupName: name, creatorDisplayName: 'Alice', creator: identity.rootKeyPair });
     await service.authorizeDevice(state.groupId, identity.rootKeyPair, identity.device.deviceKeyPair, identity.device.deviceName, deviceKeyAgreementPublicKey(identity.device));
-    const access = createGroupAccessV2(state.groupId, 'wss://groups.example/ws');
-    if (legacy) delete access.relayCipherVersion;
+    const access = createGroupAccessV3(state.groupId, 'wss://groups.example/ws/v3');
     await store.storeGroupAccess(access);
     return { service, state, access };
 }
 
 describe('automatic identity group discovery', () => {
-    it('imports and synchronizes a legacy identity and existing encrypted namespace without changing its keys', async () => {
-        const d = await devices(true);
-        const first = await group(d.source, d.identity, 'Existing group', true);
-        const history = await d.source.getOperations(first.state.groupId);
-        expect(history.every((operation) => !operation.signatureSuite)).toBe(true);
-        expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
-        expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);
-        expect(await d.target.getGroupAccess(first.state.groupId)).toEqual(first.access);
-        expect(await d.target.getOperations(first.state.groupId)).toEqual(expect.arrayContaining(history));
-        await expect(d.target.storeGroupAccess({ ...first.access, relayCipherVersion: 1 })).rejects.toThrow('conflicts');
-    });
-
-    it('atomically upgrades an existing device signing key while keeping the legacy root and groups', async () => {
-        const d = await devices(true);
-        await d.source.saveIdentity({ root: {
-            rootKeyPair: d.identity.rootKeyPair, displayName: d.identity.displayName,
-            createdAt: d.identity.createdAt, directoryAccess: d.identity.directoryAccess,
-        }, device: d.identity.device });
-        const first = await group(d.source, d.identity, 'Existing group', true);
-        const expense = { description: 'Existing expense', amountMinorUnits: 300, currency: 'EUR', paidBy: first.state.creatorParticipantId, splits: { [first.state.creatorParticipantId]: 300 } };
-        const original = await first.service.createExpense(first.state.groupId, d.identity.device.deviceKeyPair, expense);
-        const upgrade = await d.sourceSync.prepareDeviceSigningUpgrade();
-        const restored = await d.source.commitDeviceSigningUpgrade(upgrade);
-        const updated = { ...d.identity, device: restored.device };
-        const updatedSync = new IdentitySyncService(d.source, updated);
-        expect(restored.root.rootKeyPair.publicKey === d.identity.rootKeyPair.publicKey).toBe(true);
-        expect(restored.device.deviceKeyPair.publicKey.startsWith('ml-dsa-65:')).toBe(true);
-        expect(await d.sourceSync.isRevoked()).toBe(true);
-        expect(await updatedSync.isRevoked()).toBe(false);
-        expect(await d.source.getOperation(original.operationId)).toEqual(original);
-        expect(await d.source.getGroupAccess(first.state.groupId)).toEqual(first.access);
-        const next = await first.service.createExpense(first.state.groupId, updated.device.deviceKeyPair, { ...expense, description: 'After upgrade' });
-        expect(next.signatureSuite).toBe('ml-dsa-65');
-        await expect(first.service.createExpense(first.state.groupId, d.identity.device.deviceKeyPair, expense)).rejects.toThrow();
-        await expect(d.source.commitDeviceSigningUpgrade(upgrade)).rejects.toThrow('Identity changed');
-        expect((await updatedSync.synchronize(d.relay.transport)).errors.size).toBe(0);
-        expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);
-        expect((await updatedSync.synchronize(d.relay.transport)).errors.size).toBe(0);
-        const source = await first.service.getGroupState(first.state.groupId);
-        const target = await new GroupServiceV2(d.target).getGroupState(first.state.groupId);
-        expect(target?.frontier).toEqual(source?.frontier);
-        expect(target?.balances).toEqual(source?.balances);
-    });
     it('discovers groups created after transfer in both directions and permits concurrent editing', async () => {
         const d = await devices();
         const first = await group(d.source, d.identity, 'New on phone');
@@ -103,7 +58,7 @@ describe('automatic identity group discovery', () => {
         await d.sourceSync.synchronize(d.relay.transport);
         expect(await d.target.getGroupIds()).toEqual([...await d.source.getGroupIds()].sort());
         expect(await d.source.getGroupAccess(second.state.groupId)).toEqual(second.access);
-        const browserService = new GroupServiceV2(d.target);
+        const browserService = new GroupServiceV3(d.target);
         const expense = { description: 'Lunch', amountMinorUnits: 300, currency: 'EUR', paidBy: first.state.creatorParticipantId, splits: { [first.state.creatorParticipantId]: 300 } };
         const created = await first.service.createExpense(first.state.groupId, d.identity.device.deviceKeyPair, expense);
         await browserService.createExpense(first.state.groupId, d.browser.device.deviceKeyPair, { ...expense, description: 'Dinner' });
@@ -203,24 +158,21 @@ describe('automatic identity group discovery', () => {
         const createMember = async (name: string, publishCredential = true) => {
             const memberStore = storage();
             const root = createRootIdentity(name);
-            const identity = { ...root, device: createDeviceIdentity(root.rootKeyPair, 'Phone'), directoryAccess: createGroupAccessV2(crypto.randomUUID(), access.relayUrl) };
+            const identity = { ...root, device: createDeviceIdentity(root.rootKeyPair, 'Phone'), directoryAccess: createGroupAccessV3(crypto.randomUUID(), access.relayUrl) };
             const participantId = crypto.randomUUID();
             await service.createParticipantSlot(id, d.identity.rootKeyPair, name, participantId);
             const invite = await service.issueInviteForGroup(id, {
                 ...access, actor: d.identity.rootKeyPair, participantId, joinBaseUrl: 'https://join.example',
             });
-            const claim = await service.claimInvite(root.rootKeyPair, invite.invite.url);
-            const confirm = appendCommandV2({ history: await service.getOperations(id), actor: d.identity.rootKeyPair,
-                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
-            await service.acceptOperations(id, [confirm]);
-            await service.authorizeDevice(id, root.rootKeyPair, identity.device.deviceKeyPair, 'Phone', publishCredential ? deviceKeyAgreementPublicKey(identity.device) : undefined);
+            await service.claimInvite(root.rootKeyPair, invite.invite.url);
+            if (publishCredential) await service.authorizeDevice(id, root.rootKeyPair, identity.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(identity.device));
             return { identity, memberStore, participantId, sync: new IdentitySyncService(memberStore, identity) };
         };
         const bob = await createMember('Bob');
         const charlie = await createMember('Charlie', false);
         const initial = await service.getOperations(id);
         for (const member of [bob, charlie]) {
-            await new GroupServiceV2(member.memberStore).acceptOperations(id, initial);
+            await new GroupServiceV3(member.memberStore).acceptOperations(id, initial);
             await member.memberStore.storeGroupAccess(access);
         }
         expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
@@ -269,11 +221,11 @@ describe('automatic identity group discovery', () => {
         const invite = await service.issueInviteForGroup(id, {
             ...rotated, actor: d.identity.rootKeyPair, participantId: newSlot, joinBaseUrl: 'https://join.example',
         });
-        expect(invite.invite.token.startsWith('4.')).toBe(true);
-        expect(parseInviteV2(invite.invite.url)).toMatchObject({ relayNamespaceId: rotated.relayNamespaceId, keyEpoch: 1 });
+        expect(invite.invite.token.startsWith('10.')).toBe(true);
+        expect(parseInviteV3(invite.invite.url)).toMatchObject({ relayNamespaceId: rotated.relayNamespaceId, keyEpoch: 1 });
         expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
         expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);
-        const browserGroups = new GroupServiceV2(d.target);
+        const browserGroups = new GroupServiceV3(d.target);
         expect((await browserGroups.getGroupState(id))?.keyRotation?.coordinatorDevicePublicKey).toBe(d.identity.device.deviceKeyPair.publicKey);
         await d.targetSync.revokeDevice(d.identity.device.deviceKeyPair.publicKey);
         expect((await browserGroups.getGroupState(id))?.keyRotation?.coordinatorDevicePublicKey).toBe(d.browser.device.deviceKeyPair.publicKey);
@@ -282,7 +234,7 @@ describe('automatic identity group discovery', () => {
         const secondRotation = (await d.target.getGroupAccess(id))!;
         expect(secondRotation.keyEpoch).toBe(2);
         expect(secondRotation.groupSecret).not.toBe(rotated.groupSecret);
-        expect((await browserGroups.getGroupState(id))?.capabilities[parseInviteV2(invite.invite.url).capabilityId]?.status).toBe('revoked');
+        expect((await browserGroups.getGroupState(id))?.capabilities[parseInviteV3(invite.invite.url).capabilityId]?.status).toBe('revoked');
         const newExpense = await browserGroups.createExpense(id, d.browser.device.deviceKeyPair, {
             description: 'Second rotation', amountMinorUnits: 100, currency: 'EUR',
             paidBy: state.creatorParticipantId, splits: { [state.creatorParticipantId]: 100 },
@@ -310,7 +262,7 @@ describe('automatic identity group discovery', () => {
         await d.sourceSync.synchronize(d.relay.transport);
         const result = await d.targetSync.synchronize(d.relay.transport);
         expect(result.errors.has(first.state.groupId)).toBe(false);
-        const target = new GroupServiceV2(d.target);
+        const target = new GroupServiceV3(d.target);
         expect(Object.values((await target.getGroupState(first.state.groupId))!.expenses)).toHaveLength(1);
         expect(await d.target.getOperation(invalidId)).toBeNull();
     });
@@ -329,7 +281,7 @@ describe('automatic identity group discovery', () => {
         const directory = projectIdentityDirectory(await d.sourceSync.records());
         expect(directory.devices.get(d.identity.device.deviceKeyPair.publicKey)).toBe('Phone');
         const first = await group(d.source, d.identity, 'Preserved access');
-        await expect(d.source.storeGroupAccess({ ...first.access, groupSecret: createGroupAccessV2(crypto.randomUUID(), 'wss://relay.example/ws').groupSecret } as GroupAccessV2)).rejects.toThrow('conflicts');
+        await expect(d.source.storeGroupAccess({ ...first.access, groupSecret: createGroupAccessV3(crypto.randomUUID(), 'wss://relay.example/ws/v3').groupSecret } as GroupAccessV3)).rejects.toThrow('conflicts');
         expect(await d.source.getGroupAccess(first.state.groupId)).toEqual(first.access);
     });
 });

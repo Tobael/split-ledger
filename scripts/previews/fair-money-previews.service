@@ -1,0 +1,8 @@
+[Unit]
+Description=Reconcile Fair Money previews and documentation
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/fair-money-previews
+ExecStart=/usr/bin/flock -n preview.lock /usr/bin/python3 -B reconcile.py
+TimeoutStartSec=30min

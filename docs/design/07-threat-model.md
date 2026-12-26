@@ -36,8 +36,8 @@ The preceding architecture protects group data and authenticates operations loca
 - Traffic metadata can reveal timing, size, relay, and group activity patterns.
 - A stolen, unlocked device can act with its available keys until revocation is observed.
 - Historical ciphertext remains readable to holders of its epoch key. After participant removal, the coordinator rotates group and relay credentials once the remaining members have key-agreement credentials. Offline devices must observe the transition before publishing under the new key.
-- Existing Ed25519 credentials and historical operation hashes remain in use. New ML-DSA-65 credentials strengthen signature authentication for those identities; group-wide retirement of the old signing suite and identity-wide directory-key rotation still need an authenticated migration.
-- Bearer invite secrets can be stolen before use. New requests require creator approval and verification of the claimant code. Historical unconfirmed invite formats retain their original semantics until protected by a creator checkpoint.
+- All protocol v3 identities and devices use ML-DSA-65. Identity-wide key retirement and stable root credential rotation remain design work.
+- Bearer invite secrets can be stolen before use. Anyone holding the full link can claim an eligible slot before the link is revoked or consumed.
 - The browser cannot guarantee storage isolation equivalent to an OS secure store.
 - No production-security claim should be made before external review.
 - A syntactically valid new namespace and ciphertext envelope are not proof that the data was produced by Fair Money. A public relay cannot content-scan end-to-end encrypted payloads and must assume arbitrary opaque uploads.

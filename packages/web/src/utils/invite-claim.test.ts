@@ -1,34 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { generateKeyPair, GroupServiceV2, InMemoryOperationStorageV2, parseInviteV2 } from '@fair-money/core';
+import { createDeviceIdentity, deviceKeyAgreementPublicKey, generateKeyPair, GroupServiceV3, InMemoryOperationStorageV3, parseInviteV3 } from '@fair-money/core';
 import { completeInviteClaim, inspectInviteClaim } from './invite-claim';
 
 async function groupWithInvites() {
-    const service = new GroupServiceV2(new InMemoryOperationStorageV2());
-    const creator = generateKeyPair('ed25519');
-    const bob = generateKeyPair('ed25519');
-    const charlie = generateKeyPair('ed25519');
+    const service = new GroupServiceV3(new InMemoryOperationStorageV3());
+    const creator = generateKeyPair();
+    const bob = generateKeyPair();
+    const charlie = generateKeyPair();
     const { groupId } = await service.createGroup({ creator, creatorDisplayName: 'Alice', groupName: 'Trip' });
     const bobId = crypto.randomUUID();
     const charlieId = crypto.randomUUID();
     await service.createParticipantSlot(groupId, creator, 'Bob', bobId);
     await service.createParticipantSlot(groupId, creator, 'Charlie', charlieId);
-    const issue = async (participantId?: string, reusable = false) => {
-        const issued = await service.issueInviteForGroup(groupId, { confirmationRequired: false,
-            actor: creator, scope: participantId ? 'targeted' : reusable ? 'any-unclaimed-slot-reusable' : 'any-unclaimed-slot', participantId,
-            joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
-            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
+    const issue = async (participantId?: string) => {
+        const issued = await service.issueInviteForGroup(groupId, {
+            actor: creator, scope: participantId ? 'targeted' : 'any-unclaimed-slot-reusable', participantId,
+            joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws/v3',
+            relayCipherVersion: 1 as const, relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
         });
-        return { url: issued.invite.url, payload: parseInviteV2(issued.invite.url) };
+        return { url: issued.invite.url, payload: parseInviteV3(issued.invite.url) };
     };
     const history = () => service.getOperations(groupId);
     return { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId };
 }
 
 describe('invitation claim preview and completion', () => {
-    it('diagnoses consumed open invitations while independent links remain usable', async () => {
+    it('diagnoses consumed targeted invitations while independent links remain usable', async () => {
         const { service, bob, charlie, bobId, charlieId, history, issue } = await groupWithInvites();
-        const first = await issue();
-        const second = await issue();
+        const first = await issue(bobId);
+        const second = await issue(charlieId);
         await service.claimInvite(bob, first.url, bobId);
         const awaitedHistory = await history();
         expect(() => inspectInviteClaim(awaitedHistory, first.payload, charlie.publicKey)).toThrow('inviteConsumed');
@@ -37,14 +37,15 @@ describe('invitation claim preview and completion', () => {
 
     it('keeps a shared invite available to other identities until slots are filled or it is revoked', async () => {
         const { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId } = await groupWithInvites();
-        const open = await issue(undefined, true);
-        const bobDevice = generateKeyPair('ed25519');
-        await completeInviteClaim(service, open.payload, open.url, bob, bobDevice, 'Bob phone', bobId);
+        const open = await issue();
+        const bobDevice = generateKeyPair();
+        await completeInviteClaim(service, open.payload, open.url, bob, bobDevice, 'Bob phone', bobId, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')));
+        expect((await service.getGroupState(groupId))?.devices[bobDevice.publicKey]?.status).toBe('active');
         expect(inspectInviteClaim(await history(), open.payload, bob.publicKey)).toMatchObject({ status: 'already-member' });
         expect(inspectInviteClaim(await history(), open.payload, charlie.publicKey)).toMatchObject({ status: 'ready', participants: [{ participantId: charlieId }] });
-        const charlieDevice = generateKeyPair('ed25519');
-        await completeInviteClaim(service, open.payload, open.url, charlie, charlieDevice, 'Charlie phone', charlieId);
-        const next = generateKeyPair('ed25519');
+        const charlieDevice = generateKeyPair();
+        await completeInviteClaim(service, open.payload, open.url, charlie, charlieDevice, 'Charlie phone', charlieId, deviceKeyAgreementPublicKey(createDeviceIdentity(charlie, 'Test')));
+        const next = generateKeyPair();
         const full = await history();
         expect(() => inspectInviteClaim(full, open.payload, next.publicKey)).toThrow('noOpenSlots');
         const newId = crypto.randomUUID();
@@ -82,22 +83,22 @@ describe('invitation claim preview and completion', () => {
         const invite = await issue();
         const current = await history();
         expect(() => inspectInviteClaim(current, { ...invite.payload, claimSecret: 'A'.repeat(43) }, bob.publicKey))
-            .toThrow('Invalid or tampered protocol v2 invite');
+            .toThrow('Invalid or tampered protocol v3 invite');
     });
 
     it('resumes a locally persisted claim and does not add another claim or device authorization on retry', async () => {
         const { service, bob, bobId, history, issue, groupId } = await groupWithInvites();
-        const invite = await issue();
-        const device = generateKeyPair('ed25519');
+        const invite = await issue(bobId);
+        const device = generateKeyPair();
         await service.claimInvite(bob, invite.url, bobId);
         expect(inspectInviteClaim(await history(), invite.payload, bob.publicKey)).toMatchObject({ status: 'already-member', participant: { participantId: bobId } });
-        await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone');
+        await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone', undefined, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')));
         const count = (await history()).length;
-        await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone');
+        await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone', undefined, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')));
         expect(await history()).toHaveLength(count);
         expect((await service.getGroupState(groupId))?.devices[device.publicKey]?.status).toBe('active');
         await service.revokeDevice(groupId, bob, bob.publicKey, device.publicKey);
-        await expect(completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone')).rejects.toThrow('deviceRevoked');
+        await expect(completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone', undefined, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')))).rejects.toThrow('deviceRevoked');
     });
 
     it('rejects a stale selected slot with a fresh open invitation', async () => {
@@ -106,8 +107,8 @@ describe('invitation claim preview and completion', () => {
         const second = await issue();
         expect(inspectInviteClaim(await history(), second.payload, charlie.publicKey)).toMatchObject({ status: 'ready' });
         await service.claimInvite(bob, first.url);
-        const device = generateKeyPair('ed25519');
-        await expect(completeInviteClaim(service, second.payload, second.url, charlie, device, 'Phone', bobId))
+        const device = generateKeyPair();
+        await expect(completeInviteClaim(service, second.payload, second.url, charlie, device, 'Phone', bobId, deviceKeyAgreementPublicKey(createDeviceIdentity(charlie, 'Test'))))
             .rejects.toThrow('participantUnavailable');
     });
 });

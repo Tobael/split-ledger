@@ -28,7 +28,7 @@ The dashboard includes archived groups in totals. Archiving applies only on this
 
 ## Share and import
 
-Use **Share balances and export CSV** to preview names, balances and payment suggestions. The unencrypted CSV also includes descriptions, categories, one row per positive expense share and payment records. Only share it with trusted people. For device transfer use the [encrypted backup](../identity-export-recovery.md).
+Use **Share balances and export CSV** to preview names, balances and payment suggestions. The unencrypted CSV also includes descriptions, categories, one row per positive expense share and payment records. Only share it with trusted people. For device transfer use the [encrypted backup](../identity-backup.md).
 
 1. Open **Import Splitwise CSV** in the destination group and select a UTF-8 group export. The importer accepts English or German headers, commas or semicolons and up to 2 MB, 100 people and 1,000 records.
 2. Assign each person column to a distinct slot. The group creator can add missing slots directly. Check automatically matched names.

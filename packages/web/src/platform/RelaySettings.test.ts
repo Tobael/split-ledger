@@ -14,30 +14,30 @@ describe('relay settings', () => {
         const blocked = () => { throw new Error('Storage disabled'); };
         const storage = { getItem: blocked, setItem: blocked };
         const settings = new BrowserRelaySettings(undefined, location, storage);
-        expect(settings.preferredRelayUrl()).toBe('wss://money.example.org/ws');
+        expect(settings.preferredRelayUrl()).toBe('wss://money.example.org/ws/v3');
         expect(settings.savePreferredRelayUrl('https://self-hosted.example')).toEqual({
-            url: 'wss://self-hosted.example/ws', persisted: false,
+            url: 'wss://self-hosted.example/ws/v3', persisted: false,
         });
         expect(() => settings.savePreferredRelayUrl('invalid')).toThrow();
         const invalid = memoryStorage('ws://example.org');
-        expect(new BrowserRelaySettings('https://relay.example.org', location, invalid).preferredRelayUrl()).toBe('wss://relay.example.org/ws');
+        expect(new BrowserRelaySettings('https://relay.example.org', location, invalid).preferredRelayUrl()).toBe('wss://relay.example.org/ws/v3');
     });
 
-    it.each(['wss://user@relay.example.org/ws', 'wss://relay.example.org/ws#fragment'])('rejects invalid WebSocket targets %s', (url) => {
+    it.each(['wss://user@relay.example.org/ws/v3', 'wss://relay.example.org/ws/v3#fragment'])('rejects invalid WebSocket targets %s', (url) => {
         expect(() => normalizeRelayUrl(url)).toThrow();
     });
 
     it('uses and normalizes the configured relay', () => {
-        expect(new BrowserRelaySettings('https://relay.example.org', location, memoryStorage()).preferredRelayUrl()).toBe('wss://relay.example.org/ws');
+        expect(new BrowserRelaySettings('https://relay.example.org', location, memoryStorage()).preferredRelayUrl()).toBe('wss://relay.example.org/ws/v3');
     });
 
     it('persists a normalized preference', () => {
         const storage = memoryStorage();
         const settings = new BrowserRelaySettings(undefined, location, storage);
-        expect(settings.savePreferredRelayUrl('https://self-hosted.example/ws')).toEqual({
-            url: 'wss://self-hosted.example/ws', persisted: true,
+        expect(settings.savePreferredRelayUrl('https://self-hosted.example/ws/v3')).toEqual({
+            url: 'wss://self-hosted.example/ws/v3', persisted: true,
         });
-        expect(settings.preferredRelayUrl()).toBe('wss://self-hosted.example/ws');
+        expect(settings.preferredRelayUrl()).toBe('wss://self-hosted.example/ws/v3');
     });
 
     it('provides the web origin for invitation links', () => {
@@ -45,8 +45,8 @@ describe('relay settings', () => {
     });
 
     it('allows insecure relay URLs only on loopback', () => {
-        expect(normalizeRelayUrl('http://localhost:8443')).toBe('ws://localhost:8443/ws');
-        expect(normalizeRelayUrl('ws://[::1]:8443')).toBe('ws://[::1]:8443/ws');
-        expect(() => normalizeRelayUrl('ws://relay.example.org/ws')).toThrow();
+        expect(normalizeRelayUrl('http://localhost:8443')).toBe('ws://localhost:8443/ws/v3');
+        expect(normalizeRelayUrl('ws://[::1]:8443')).toBe('ws://[::1]:8443/ws/v3');
+        expect(() => normalizeRelayUrl('ws://relay.example.org/ws/v3')).toThrow();
     });
 });

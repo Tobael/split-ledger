@@ -1,11 +1,11 @@
 import { parse } from 'csv-parse/browser/esm/sync';
-import { expenseDataV2Schema, MAX_AMOUNT_MINOR_UNITS_V2, type ExpenseDataV2, type GroupStateV2 } from '@fair-money/core';
+import { expenseDataV3Schema, MAX_AMOUNT_MINOR_UNITS_V3, type ExpenseDataV3, type GroupStateV3 } from '@fair-money/core';
 import { amountToMinorUnits } from './expense-splits';
 import { currencies, precision } from './money';
 
 export type SplitwiseData = { names: string[]; rows: string[][]; german: boolean; numberFormat?: 'de' | 'en' };
 export type RowIssue = 'ambiguous' | 'invalid' | 'duplicate' | 'unbalanced';
-export type ImportRow = { index: number; description: string; expense?: ExpenseDataV2; issue?: RowIssue };
+export type ImportRow = { index: number; description: string; expense?: ExpenseDataV3; issue?: RowIssue };
 
 export function parseSplitwise(source: string): SplitwiseData {
     if (source.length > 2_000_000) throw new Error('CSV too large');
@@ -36,7 +36,7 @@ function isoDate(value: string, german: boolean) {
     return [parts[4].length === 2 ? '20' + parts[4] : parts[4], month, day].join('-');
 }
 
-function signature(expense: ExpenseDataV2) {
+function signature(expense: ExpenseDataV3) {
     return JSON.stringify([expense.expenseDate, expense.description.trim().toLowerCase(), expense.currency,
         expense.amountMinorUnits, expense.paidBy, Object.entries(expense.splits).filter(([, value]) => value).sort()]);
 }
@@ -63,7 +63,7 @@ function signedAmount(text: string, digits: number, format: SplitwiseData['numbe
     return (negative ? -1 : 1) * amountToMinorUnits(normalized, digits);
 }
 
-export function previewSplitwise(data: SplitwiseData, ids: string[], group: Pick<GroupStateV2, 'revisions'>): ImportRow[] {
+export function previewSplitwise(data: SplitwiseData, ids: string[], group: Pick<GroupStateV3, 'revisions'>): ImportRow[] {
     if (ids.length !== data.names.length || ids.some(id => !id) || new Set(ids).size !== ids.length) return [];
     const seen = new Set<string>();
     for (const revisions of Object.values(group.revisions)) {
@@ -77,13 +77,13 @@ export function previewSplitwise(data: SplitwiseData, ids: string[], group: Pick
         const digits = precision(currency);
         const amount = signedAmount(cost, digits, data.numberFormat);
         const net = shares.map(value => signedAmount(value || '0', digits, data.numberFormat));
-        if (!(amount > 0) || amount > MAX_AMOUNT_MINOR_UNITS_V2 || !net.every(Number.isSafeInteger)) return { ...item, issue: 'invalid' };
+        if (!(amount > 0) || amount > MAX_AMOUNT_MINOR_UNITS_V3 || !net.every(Number.isSafeInteger)) return { ...item, issue: 'invalid' };
         if (net.reduce((sum, n) => sum + BigInt(n), 0n) !== 0n) return { ...item, issue: 'unbalanced' };
         const payer = net.findIndex(n => n > 0);
         if (payer < 0 || net.filter(n => n > 0).length !== 1 || net[payer] > amount) return { ...item, issue: 'ambiguous' };
         const payment = /^(payment|zahlung|rückzahlung)$/i.test(category);
         if (payment && (net[payer] !== amount || net.filter(n => n < 0).length !== 1)) return { ...item, issue: 'ambiguous' };
-        const parsed = expenseDataV2Schema.safeParse({
+        const parsed = expenseDataV3Schema.safeParse({
             description, expenseDate: isoDate(date, data.german), amountMinorUnits: amount, currency, paidBy: ids[payer],
             splits: Object.fromEntries(ids.map((id, i) => [id, (i === payer ? amount : 0) - net[i]])),
             ...(category ? { category } : {}), ...(payment ? { importedPayment: true } : {}),

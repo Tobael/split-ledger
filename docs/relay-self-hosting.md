@@ -17,7 +17,7 @@ Public browser and installed PWA clients should use `wss://`. The reference Comp
 cp .env.relay.example .env.relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml up -d --build
 docker compose --env-file .env.relay -f docker-compose.relay.yml ps
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
 The health response confirms that the HTTP process and SQLite database opened. It does not prove that public DNS, TLS, WebSocket forwarding, or a client capability works.
@@ -30,11 +30,11 @@ relay.example.org {
 }
 ```
 
-The client relay URL is then `wss://relay.example.org/ws`. Test the public health route at `https://relay.example.org/api/v2/health` as well.
+The client relay URL is then `wss://relay.example.org/ws/v3`. Test the public health route at `https://relay.example.org/api/v3/health` as well.
 
 ## Selecting a relay in the web application
 
-Each browser can choose the relay used when it creates new groups. Open **Settings**, find **Relay server**, enter a secure WebSocket URL such as `wss://relay.example.org/ws`, and save it. This preference is local to that browser.
+Each browser can choose the relay used when it creates new groups. Open **Settings**, find **Relay server**, enter a secure WebSocket URL such as `wss://relay.example.org/ws/v3`, and save it. This preference is local to that browser.
 
 Changing the preference does not silently move existing groups. Their invites and locally stored group-access records retain the relay selected when the group was created. Relay migration requires an explicit protocol operation so every member converges on the same destination.
 
@@ -54,11 +54,11 @@ labels:
   - traefik.docker.network=external_network
 ```
 
-Traefik forwards WebSocket upgrades without a separate `/ws` router or middleware. Verify both paths after deployment:
+Traefik forwards WebSocket upgrades without a separate `/ws/v3` router or middleware. Verify both paths after deployment:
 
 ```bash
-curl --fail https://relay.example.org/api/v2/health
-npx wscat -c wss://relay.example.org/ws
+curl --fail https://relay.example.org/api/v3/health
+npx wscat -c wss://relay.example.org/ws/v3
 ```
 
 ## Configuration
@@ -101,13 +101,13 @@ New namespaces also require proof of work bound to their UUID and capability. Th
 
 Administration is absent from the HTTP surface unless `RELAY_ADMIN_TOKEN` contains at least 32 characters. Generate a random value, keep it outside version control, and expose the relay only through TLS. The API never returns ciphertext or capabilities.
 
-The project deployment workflow follows the same whole-file pattern as the homelab deployment: a GitHub Actions secret named `ENV_FILE` contains the complete production `.env`, including both domains, `RELAY_ADMIN_TOKEN`, and the required relay limits. New daily and read limits have defaults and can be overridden. The production environment also requires `SSH_KNOWN_HOSTS`, containing the independently verified Ed25519 SSH host key in OpenSSH known_hosts format with the alias `fair-money-production`. The workflow uses this alias even when the runner connects through a WireGuard address. The workflow writes it with owner-only permissions, rejects incomplete configuration, validates it through `docker compose config`, and verifies the authenticated metadata endpoint after deployment. Independent operators may leave administration disabled or inject the token through their own secret manager.
+The project deployment workflow follows the same whole-file pattern as the homelab deployment: a GitHub Actions secret named `ENV_FILE` contains the complete production `.env`, including both domains, `RELAY_ADMIN_TOKEN`, and the required relay limits. Daily and read limits have configurable defaults. The production environment also requires `SSH_KNOWN_HOSTS`, containing the independently verified Ed25519 SSH host key in OpenSSH known_hosts format with the alias `fair-money-production`. The workflow uses this alias even when the runner connects through a WireGuard address. The workflow writes it with owner-only permissions, rejects incomplete configuration, validates it through `docker compose config`, and verifies the authenticated metadata endpoint after deployment. Independent operators may leave administration disabled or inject the token through their own secret manager.
 
 Inspect aggregate usage and the largest opaque namespaces:
 
 ```bash
 printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
-  | curl --fail --config - 'https://relay.example.org/api/v2/admin/storage?limit=25'
+  | curl --fail --config - 'https://relay.example.org/api/v3/admin/storage?limit=25'
 ```
 
 Block and permanently remove one opaque namespace and all ciphertext currently stored under it:
@@ -115,7 +115,7 @@ Block and permanently remove one opaque namespace and all ciphertext currently s
 ```bash
 GROUP_ID=00000000-0000-4000-8000-000000000000
 printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
-  | curl --fail --request DELETE --config - "https://relay.example.org/api/v2/admin/namespaces/$GROUP_ID"
+  | curl --fail --request DELETE --config - "https://relay.example.org/api/v3/admin/namespaces/$GROUP_ID"
 ```
 
 Blocking is local to this relay and cannot identify a person or determine whether the content was actually abusive. Clients retaining the group can continue using it locally or move to another relay, but cannot recreate that namespace on the blocking relay. Rotate the admin token immediately if it is disclosed.
@@ -141,10 +141,10 @@ Restoration replaces the current relay database. Keep the relay stopped througho
 
 ```bash
 docker compose --env-file .env.relay -f docker-compose.relay.yml stop relay
-docker compose --env-file .env.relay -f docker-compose.relay.yml run --rm --no-deps --entrypoint sh relay -c 'rm -f /app/data/relay.db /app/data/relay.db-shm /app/data/relay.db-wal'
+docker compose --env-file .env.relay -f docker-compose.relay.yml run --rm --no-deps --entrypoint sh relay -c 'rm -f /app/data/relay-v3.db /app/data/relay-v3.db-shm /app/data/relay-v3.db-wal'
 docker cp relay-backup/. "$(docker compose --env-file .env.relay -f docker-compose.relay.yml ps -q relay):/app/data/"
 docker compose --env-file .env.relay -f docker-compose.relay.yml start relay
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
 Clients cryptographically validate downloaded operations after a restore. A restored relay may temporarily omit operations published after the snapshot.
@@ -156,10 +156,10 @@ git pull --ff-only
 docker compose --env-file .env.relay -f docker-compose.relay.yml build --pull relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml up -d relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml ps
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
-Read release notes before upgrading. Protocol v2 does not migrate abandoned v1 databases.
+Read release notes before upgrading. The relay uses `relay-v3.db`.
 
 ## Operational boundaries
 
@@ -170,8 +170,9 @@ Read release notes before upgrading. Protocol v2 does not migrate abandoned v1 d
 - Losing the relay database loses only the server's ciphertext copy. Any member retaining the required local history can republish it; clients missing history must explain that such a member needs to come online.
 
 
-### Upgrading hardened containers
+### Container permissions
 
-The relay runs as UID/GID 1000 and the web process runs as UID 101. Existing bind-mounted SQLite directories created by the previous root container must be made writable by UID/GID 1000, including the database and WAL files. The project deployment builds the new image first, stops the existing relay, preserves a pre-migration SQLite backup, changes ownership of the database directory and SQLite files, then starts the hardened services. Independent operators should follow the same procedure. Named volumes initialized from the new image inherit the required ownership.
+The relay runs as UID/GID 1000 and the web process runs as UID 101. Set ownership of the relay bind directory to UID/GID 1000 before starting the service. The reference deployment mounts `/docker-compose-services/fair-money-data` at `/app/data`. Named volumes initialized from the relay image inherit the required ownership.
+
 
 The web container sends CSP, HSTS, nosniff and no-referrer headers on all application paths. The external reverse proxy must preserve them or apply equivalent policies. The dedicated Fair Money Traefik middleware now delivers CSP, no-referrer, nosniff and a one-year origin HSTS policy. Cloudflare still overrides the public HSTS header with max-age=0; correcting this requires a host-specific edge configuration. Invitations require a direct HTTPS route without interactive challenges.

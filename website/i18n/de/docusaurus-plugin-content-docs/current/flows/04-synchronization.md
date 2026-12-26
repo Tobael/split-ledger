@@ -13,7 +13,7 @@ Sobald der Verlauf auf deinem Gerät liegt, kannst du unterwegs auch ohne Netz A
 
 ## App aktualisieren
 
-Ab RC.2 sucht die App beim Start, bei Rückkehr in den Vordergrund, nach erneuter Verbindung und alle 15 Minuten im Vordergrund nach Updates. Nach vollständigem Download lädt die App automatisch neu. Hast du auf der Seite bereits etwas angeklickt oder eingegeben, wartet sie auf den nächsten Seitenwechsel. Speichere deinen Entwurf vor dem Verlassen der Seite.
+Die App sucht beim Start, bei Rückkehr in den Vordergrund, nach erneuter Verbindung und alle 15 Minuten im Vordergrund nach Updates. Nach vollständigem Download lädt die App automatisch neu. Hast du auf der Seite bereits etwas angeklickt oder eingegeben, wartet sie auf den nächsten Seitenwechsel. Speichere deinen Entwurf vor dem Verlassen der Seite.
 
 Version und Build stehen in den Einstellungen und in der Fußzeile. Wenn eine ältere Version angezeigt bleibt, öffne die App online erneut. Bei Bedarf wähle in den Einstellungen **Neu laden erzwingen**. Fehlt der Knopf, öffne [die Aktualisierungsseite](https://money.betz.coffee/reload.html) im selben Browser. Bei einer installierten PWA mit eigenem Speicher schließe alle App-Fenster und öffne die App online erneut. Lösche keine Websitedaten. Schlägt der Download fehl, bleibt die bisherige Offlineversion verfügbar.
 

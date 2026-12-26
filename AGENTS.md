@@ -13,23 +13,23 @@ These instructions apply to the entire repository.
 - On reconnect, members must republish their locally retained encrypted operation set so an empty, replaced, or pruned relay can recover while any sufficiently complete member is online.
 - When required history is unavailable, tell the user that another group member with that history needs to come online; do not report the group as corrupt or silently empty.
 - Model people as stable participant slots so expenses can include people who have not joined yet.
-- Support revocable targeted single-use invitations and reusable open group invitations. An open link lets each new root identity claim one eligible free participant slot until the link is revoked, including later-created slots. Keep prior signed generic single-use invites readable with their original semantics. Preserve slot reset epochs and never disclose reusable signing seeds in group history. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
+- Support revocable targeted single-use invitations and reusable open group invitations. A valid claim grants membership directly for either link type. An open link lets each new root identity claim one eligible free participant slot until the link is revoked, including later-created slots. Preserve slot reset epochs and never disclose reusable signing seeds in group history. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
 - Preserve the complete invitation URL, including its browser-local decryption-key fragment, throughout onboarding, identity import, and messenger link reception. Keep links compact and diagnose missing keys separately from invalid ciphertext.
 - Keep Fair Money's invite routes accessible without Anubis or another interactive challenge that exposes the fragment in an HTTP request. The homelab uses direct Traefik routing with the verified Cloudflare peer and rate limits.
-- Use versioned, explicitly authenticated cryptographic formats. Preserve readable protocol-v2 invitations, existing signed histories, participant slots, and device portability during cryptographic upgrades. Follow `docs/design/15-cryptographic-agility.md` for credential and group-key rotation.
+- Use versioned, explicitly authenticated cryptographic formats. The January 1, 2027 protocol v3 cut starts fresh identities and groups. Reject retired protocol v2 formats. Preserve accepted v3 signed histories, participant slots, and device portability during subsequent cryptographic upgrades. Follow `docs/design/15-cryptographic-agility.md` for credential and group-key rotation.
 - Remove social recovery and root-key recovery ceremonies. Do not silently remove identity export/import until that separate product decision is made.
 - Preserve intentional identity transfer between devices, device enrollment/sharing, device revocation, and identity export/import. These are portability features, not social recovery.
 - Delete only group-assisted or threshold recovery ceremonies; do not treat self-owned device transfer as legacy recovery code.
 - Represent expense edits as immutable correction operations and deletions as tombstones.
-- Replace the concurrent-unsafe linear hash chain with a versioned signed-operation model that explicitly supports offline concurrency.
+- Use a versioned signed-operation model that explicitly supports offline concurrency.
 
 ## Implementation approach
 
 - Consult `docs/design/` for the intended architecture and `docs/changelog.md` for current status.
 - Prefer small vertical migrations over a big-bang Rust or protocol rewrite.
 - Keep the web build working at every migration step.
-- The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. The versioned protocol-v2 cryptographic formats and supported identity transfers have explicit compatibility requirements.
-- When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests instead of maintaining v1 and v2 side by side.
+- The application has never been deployed to production. Protocol v3 is the compatibility baseline. Reject superseded protocol generations and storage formats. Preserve supported v3 identity transfers and signed histories.
+- When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests when they are no longer part of the supported protocol.
 - Do not add data migrations for pre-release development data. A clean local reset is acceptable when formats change.
 - Put browser APIs, storage, installation, and link reception behind platform interfaces.
 - Validate all untrusted data at network, deep-link, import, and storage boundaries.
@@ -41,7 +41,7 @@ These instructions apply to the entire repository.
 ## Documentation rules
 
 - Treat `docs/design/` as the current intended architecture, not an archive of abandoned proposals.
-- Maintain one Docusaurus portal at `https://tobael.github.io/fair-money/` from `docs/` and `website/` on `main`. GitHub Pages must deploy from `main`; keep documentation commits with the application changes and avoid a separate documentation source branch.
+- Maintain one Docusaurus portal at `https://money.betz.coffee/docs/` from `docs/` and `website/` on `main`. Publish each branch preview at `https://<branch-name>-money.betz.coffee/docs/`; keep documentation commits with the application changes and avoid a separate documentation source branch.
 - Keep a continuous reading path through the documentation. Introduce a concrete shared-expense user journey, follow it through architecture, data models, cryptography, validation and synchronization, then explain self-hosting and development. Group detailed specifications, test records and specialized instructions under Reference. Use concise navigation labels and preserve sequential previous/next navigation.
 - Maintain `docs/changelog.md` using dated milestones derived from the Git history and actual changes. Record additions, changes, fixes and release status, and link to source commits when available. Do not invent release versions when the repository has no corresponding tags.
 - Run `npm run docs:build` after documentation changes and check internal links, reference downloads and the reading order. Keep the existing Markdown files as the source for the portal.

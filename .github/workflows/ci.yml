@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - main
+      - "**"
 
 permissions:
   contents: read
@@ -38,6 +38,17 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Install documentation dependencies
+        run: npm ci --ignore-scripts
+        working-directory: website
+      - name: Audit documentation dependencies
+        run: npm audit --audit-level=high
+        working-directory: website
+      - name: Build documentation
+        run: npm run docs:build
+      - name: Test branch preview lifecycle
+        run: python3 -B -m unittest discover -s scripts/previews
+
       - name: Build
         run: npm run build
 
@@ -53,10 +64,10 @@ jobs:
       - name: Start relay
         run: docker run --detach --name fair-money-relay-ci --publish 127.0.0.1:18443:8443 fair-money-relay:ci
 
-      - name: Verify protocol-v2 health endpoint
+      - name: Verify protocol-v3 health endpoint
         run: |
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:18443/api/v2/health > /dev/null; then
+            if curl --fail --silent http://127.0.0.1:18443/api/v3/health > /dev/null; then
               exit 0
             fi
             sleep 1

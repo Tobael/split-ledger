@@ -42,6 +42,6 @@ Ein Schlüssel zum Lesen berechtigt noch nicht zum Schreiben. Signaturen und die
 
 ## Versionen
 
-Vorgänge enthalten die Protokollversion und für ML-DSA ein authentifiziertes Feld für das Signaturverfahren. Neue Gruppenzugänge legen die authentifizierte Relay-Verschlüsselung fest. Aktualisierte Clients lesen bisherige Formate und lehnen unbekannte Versionen oder ungültige Vorgänge ab. Details stehen in der [Spezifikation](../protocol/v2/README.md).
+Vorgänge enthalten die Protokollversion und das authentifizierte Signaturverfahren ML-DSA-65. Gruppenzugänge legen die authentifizierte Relay-Verschlüsselung fest. Clients lehnen nicht unterstützte Versionen und ungültige Vorgänge ab. Details stehen in der [Spezifikation](../protocol/v3/README.md).
 
 Nach einem Schlüsselwechsel werden die früheren Relay-Zugänge lokal gehalten, damit Mitglieder den signierten Wechsel noch erhalten können. Nur der alte kausale Verlauf bis zum Wechsel wird unter dem Vorgängerschlüssel erneut veröffentlicht. Aktuelle Vorgänge werden unter dem neuen Schlüssel und Namespace übertragen.

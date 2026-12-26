@@ -1,0 +1,29 @@
+services:
+  docs:
+    image: fm-preview-docs:${PREVIEW_IMAGE:?}
+    restart: unless-stopped
+    networks: [ingress]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/docs/de/"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=external_network
+      - traefik.http.routers.fm-docs-${PREVIEW_HOST:?}.rule=Host(`${FAIR_MONEY_DOMAIN:?}`) && (Path(`/docs`) || PathPrefix(`/docs/`))
+      - traefik.http.routers.fm-docs-${PREVIEW_HOST}.entrypoints=websecure
+      - traefik.http.routers.fm-docs-${PREVIEW_HOST}.priority=1200
+      - traefik.http.routers.fm-docs-${PREVIEW_HOST}.tls.certresolver=externalresolver
+      - traefik.http.routers.fm-docs-${PREVIEW_HOST}.middlewares=cloudflare-only@file,browser-rate-limit@file
+      - traefik.http.services.fm-docs-${PREVIEW_HOST}.loadbalancer.server.port=8080
+networks:
+  ingress:
+    external: true
+    name: external_network

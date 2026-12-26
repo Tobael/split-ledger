@@ -1,0 +1,653 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fair-money.example/schemas/protocol/v3/operation.schema.json",
+  "title": "Fair Money protocol v3 signed operation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocolVersion",
+    "operationId",
+    "groupId",
+    "parents",
+    "lamportClock",
+    "createdAt",
+    "actorPublicKey",
+    "payload",
+    "signature",
+    "signatureSuite"
+  ],
+  "properties": {
+    "protocolVersion": {
+      "const": 3
+    },
+    "signatureSuite": {
+      "const": "ml-dsa-65"
+    },
+    "operationId": {
+      "$ref": "#/$defs/hash"
+    },
+    "groupId": {
+      "$ref": "#/$defs/id"
+    },
+    "parents": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/hash"
+      }
+    },
+    "lamportClock": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "createdAt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "actorPublicKey": {
+      "$ref": "#/$defs/publicKey"
+    },
+    "payload": {
+      "$ref": "#/$defs/payload"
+    },
+    "signature": {
+      "$ref": "#/$defs/signature"
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "kemPublicKey": {
+      "type": "string",
+      "pattern": "^ml-kem-768:[A-Za-z0-9_-]{1578}[AEIMQUYcgkosw048]$"
+    },
+    "mlDsaPublicKey": {
+      "type": "string",
+      "pattern": "^ml-dsa-65:[A-Za-z0-9_-]{2602}[AEIMQUYcgkosw048]$",
+      "minLength": 2613,
+      "maxLength": 2613
+    },
+    "mlDsaSignature": {
+      "type": "string",
+      "pattern": "^ml-dsa-65:[A-Za-z0-9_-]{4412}$",
+      "minLength": 4422,
+      "maxLength": 4422
+    },
+    "publicKey": {
+      "$ref": "#/$defs/mlDsaPublicKey"
+    },
+    "signature": {
+      "$ref": "#/$defs/mlDsaSignature"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "expenseData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "amountMinorUnits",
+        "currency",
+        "paidBy",
+        "splits"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "amountMinorUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "paidBy": {
+          "$ref": "#/$defs/id"
+        },
+        "splits": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "expenseDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "importedPayment": {
+          "const": true
+        }
+      }
+    },
+    "payload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "groupName",
+            "creatorParticipantId",
+            "creatorDisplayName",
+            "securityVersion"
+          ],
+          "properties": {
+            "type": {
+              "const": "GroupCreated"
+            },
+            "groupName": {
+              "$ref": "#/$defs/name"
+            },
+            "creatorParticipantId": {
+              "$ref": "#/$defs/id"
+            },
+            "creatorDisplayName": {
+              "$ref": "#/$defs/name"
+            },
+            "securityVersion": {
+              "const": 1
+            },
+            "rotationCoordinatorDevicePublicKey": {
+              "$ref": "#/$defs/publicKey"
+            },
+            "expenseEditPolicy": {
+              "enum": [
+                "collaborative",
+                "creator-only",
+                "expense-author"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "HistoryMerged"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "rotationId",
+            "epoch",
+            "relayNamespaceId",
+            "materialCommitment",
+            "wraps"
+          ],
+          "properties": {
+            "type": {
+              "const": "GroupKeyDistribution"
+            },
+            "rotationId": {
+              "$ref": "#/$defs/id"
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "relayNamespaceId": {
+              "$ref": "#/$defs/id"
+            },
+            "materialCommitment": {
+              "$ref": "#/$defs/hash"
+            },
+            "previousRotationId": {
+              "$ref": "#/$defs/hash"
+            },
+            "wraps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "recipientId",
+                  "kemCiphertext",
+                  "encryptedMaterial"
+                ],
+                "properties": {
+                  "recipientId": {
+                    "$ref": "#/$defs/hash"
+                  },
+                  "kemCiphertext": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1450}[AEIMQUYcgkosw048]$"
+                  },
+                  "encryptedMaterial": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{122}[AEIMQUYcgkosw048]$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "rotationId",
+            "epoch",
+            "relayNamespaceId",
+            "materialCommitment"
+          ],
+          "properties": {
+            "type": {
+              "const": "GroupKeyRotated"
+            },
+            "rotationId": {
+              "$ref": "#/$defs/id"
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "relayNamespaceId": {
+              "$ref": "#/$defs/id"
+            },
+            "materialCommitment": {
+              "$ref": "#/$defs/hash"
+            },
+            "previousRotationId": {
+              "$ref": "#/$defs/hash"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "paymentOperationId"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "SettlementVoided",
+                "SettlementDisputed"
+              ]
+            },
+            "paymentOperationId": {
+              "$ref": "#/$defs/hash"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "participantId"
+          ],
+          "properties": {
+            "type": {
+              "const": "ParticipantSlotRestored"
+            },
+            "participantId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "participantId",
+            "displayName"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "ParticipantSlotCreated",
+                "ParticipantSlotRenamed"
+              ]
+            },
+            "participantId": {
+              "$ref": "#/$defs/id"
+            },
+            "displayName": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "participantId"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "ParticipantSlotDisabled",
+                "ParticipantSlotReset"
+              ]
+            },
+            "participantId": {
+              "$ref": "#/$defs/id"
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "capabilityId",
+            "scope",
+            "secretCommitment",
+            "proofPublicKey"
+          ],
+          "properties": {
+            "type": {
+              "const": "ClaimCapabilityIssued"
+            },
+            "capabilityId": {
+              "$ref": "#/$defs/id"
+            },
+            "scope": {
+              "enum": [
+                "targeted",
+                "any-unclaimed-slot-reusable"
+              ]
+            },
+            "participantId": {
+              "$ref": "#/$defs/id"
+            },
+            "secretCommitment": {
+              "$ref": "#/$defs/hash"
+            },
+            "proofPublicKey": {
+              "$ref": "#/$defs/mlDsaPublicKey"
+            },
+            "displayExpiresAt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "scope": {
+                    "const": "targeted"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "participantId"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "scope": {
+                    "const": "any-unclaimed-slot-reusable"
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "participantId"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "capabilityId"
+          ],
+          "properties": {
+            "type": {
+              "const": "ClaimCapabilityRevoked"
+            },
+            "capabilityId": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "capabilityId",
+            "participantId",
+            "claimantRootPublicKey",
+            "issueOperationId",
+            "claimProof"
+          ],
+          "properties": {
+            "type": {
+              "const": "ParticipantSlotClaimed"
+            },
+            "capabilityId": {
+              "$ref": "#/$defs/id"
+            },
+            "participantId": {
+              "$ref": "#/$defs/id"
+            },
+            "claimantRootPublicKey": {
+              "$ref": "#/$defs/publicKey"
+            },
+            "issueOperationId": {
+              "$ref": "#/$defs/hash"
+            },
+            "claimProof": {
+              "$ref": "#/$defs/mlDsaSignature"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expenseId",
+            "expense"
+          ],
+          "properties": {
+            "type": {
+              "const": "ExpenseCreated"
+            },
+            "expenseId": {
+              "$ref": "#/$defs/id"
+            },
+            "expense": {
+              "$ref": "#/$defs/expenseData"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expenseId",
+            "expense",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "const": "ExpenseCorrected"
+            },
+            "expenseId": {
+              "$ref": "#/$defs/hash"
+            },
+            "expense": {
+              "$ref": "#/$defs/expenseData"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expenseId"
+          ],
+          "properties": {
+            "type": {
+              "const": "ExpenseVoided"
+            },
+            "expenseId": {
+              "$ref": "#/$defs/hash"
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "settlementId",
+            "from",
+            "to",
+            "amountMinorUnits",
+            "currency"
+          ],
+          "properties": {
+            "type": {
+              "const": "SettlementCreated"
+            },
+            "settlementId": {
+              "$ref": "#/$defs/id"
+            },
+            "from": {
+              "$ref": "#/$defs/id"
+            },
+            "to": {
+              "$ref": "#/$defs/id"
+            },
+            "amountMinorUnits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ownerRootPublicKey",
+            "devicePublicKey",
+            "deviceName",
+            "deviceProof",
+            "keyAgreementPublicKey"
+          ],
+          "properties": {
+            "type": {
+              "const": "DeviceAuthorized"
+            },
+            "ownerRootPublicKey": {
+              "$ref": "#/$defs/publicKey"
+            },
+            "devicePublicKey": {
+              "$ref": "#/$defs/publicKey"
+            },
+            "deviceName": {
+              "$ref": "#/$defs/name"
+            },
+            "deviceProof": {
+              "$ref": "#/$defs/signature"
+            },
+            "keyAgreementPublicKey": {
+              "$ref": "#/$defs/kemPublicKey"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ownerRootPublicKey",
+            "devicePublicKey"
+          ],
+          "properties": {
+            "type": {
+              "const": "DeviceRevoked"
+            },
+            "ownerRootPublicKey": {
+              "$ref": "#/$defs/publicKey"
+            },
+            "devicePublicKey": {
+              "$ref": "#/$defs/publicKey"
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      ]
+    }
+  }
+}

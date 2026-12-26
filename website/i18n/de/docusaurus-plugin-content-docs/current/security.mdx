@@ -23,27 +23,27 @@ Mia hat **120 € für die Hütte** bezahlt. Sam und Jo müssen das wissen, um d
 
 Mit **Verschlüsselungsdetails anzeigen** kannst du alle 20 Schritte des Beispiels einzeln auswählen und den gesamten Geheimtext in Hex ansehen. Die Werte stammen aus einem Testlauf mit erfundenen Daten. Fair Money hat dabei für eine neue Gruppe mit neuen Schlüsseln folgende Schritte ausgeführt.
 
-1. **Signieren.** Mias Identitätsschlüssel autorisiert den Signaturschlüssel ihres Handys. Die App erfasst 12.000 Cent mit drei Anteilen zu je 4.000 Cent. Zum Eintrag gehören Gruppe, zahlende Person, Teilnehmer-IDs und Verweise auf Vorgänger. Der SHA-256-Hash des einheitlich kodierten, unsignierten Inhalts ergibt die Eintrags-ID. Das Gerät signiert den vollständigen kanonischen Inhalt mit einem Protokollpräfix per [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final). Ältere Ed25519-Schlüssel signieren die ID mit einem Präfix.
+1. **Signieren.** Mias Identitätsschlüssel autorisiert den Signaturschlüssel ihres Handys. Die App erfasst 12.000 Cent mit drei Anteilen zu je 4.000 Cent. Zum Eintrag gehören Gruppe, zahlende Person, Teilnehmer-IDs und Verweise auf Vorgänger. Der SHA-256-Hash des einheitlich kodierten, unsignierten Inhalts ergibt die Eintrags-ID. Das Gerät signiert den vollständigen kanonischen Inhalt mit einem Protokollpräfix per [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final).
 2. **Schlüssel ableiten.** Jedes Handy leitet aus dem zufälligen, 32 Byte langen Gruppengeheimnis mit [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html) denselben 32-Byte-Schlüssel ab. Die Gruppen-ID dient als Salt. Eine feste Kennung bezeichnet das Verschlüsselungsformat für das Relay.
 3. **Verschlüsseln.** Für jede Übertragung wählt das Handy einen neuen, zufälligen 12-Byte-Wert (Nonce). [AES-256-GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final) verschlüsselt den JSON-Eintrag samt Signatur. Formatversion, Gruppen-ID und Eintrags-ID fließen als zusätzliche Daten in die Echtheitsprüfung ein.
 4. **Prüfen.** Ändert jemand ein verschlüsseltes Byte oder ordnet die Kopie einer anderen ID zu, scheitert die Echtheitsprüfung. Alle mit dem Gruppenschlüssel können selbst Nachrichten verschlüsseln. Darum prüft das empfangende Handy zusätzlich [Signatur, Verlauf und Berechtigungen](design/04-ledger-validation.md). Eine gültige Signatur belegt, welcher Schlüssel signiert hat. Ob die Hütte wirklich 120 € gekostet hat, kann sie nicht beweisen.
 
-Der signierte Beispieleintrag war **7.726 Byte** lang. Die [versionierte Hülle](protocol/v2/README.md) umfasste vor der Base64-Kodierung **7.755 Byte**.
+Der signierte Beispieleintrag war **7.726 Byte** lang. Die [versionierte Hülle](protocol/v3/README.md) umfasste vor der Base64-Kodierung **7.755 Byte**.
 
 | Bestandteil | Byte | Was das Relay sieht |
 | --- | ---: | --- |
 | Version | 1 | Formatnummer 1 |
 | Nonce | 12 | Zufallswert für diese Verschlüsselung |
-| Geheimtext | 7.726 | Beginnt hexadezimal mit `3b47f6d0fc211e608e20a8e2…` |
+| Geheimtext | 7.726 | Beginnt hexadezimal mit `611d025bb166a8d5ff40df03…` |
 | Authentifizierungscode | 16 | Bytes, die das empfangende Gerät mit dem Gruppenschlüssel prüft |
 
-Das Relay erhält außerdem Gruppen-ID, Zugangstoken und Eintrags-ID (hier `3990e7ae…`). Es kann Zeitpunkte, Größen und Verbindungen beobachten. Bei erneuter Verschlüsselung desselben Eintrags ändern sich Nonce und Geheimtext. Die ID bleibt gleich.
+Das Relay erhält außerdem Gruppen-ID, Zugangstoken und Eintrags-ID (hier `0a2299f6…`). Es kann Zeitpunkte, Größen und Verbindungen beobachten. Bei erneuter Verschlüsselung desselben Eintrags ändern sich Nonce und Geheimtext. Die ID bleibt gleich.
 
 ## Wo der Schutz endet
 
 - **Zustellung.** Ein böswilliges Relay kann Geheimtexte verzögern, zurückhalten, erneut senden, umsortieren oder löschen, auch wenn es keine gültigen Signaturen fälschen kann. Eine ID zählt nur einmal. Beim Wiederverbinden [senden die Geräte ihren gespeicherten Verlauf erneut](design/05-sync-protocol.md) in verschlüsselter Form. Fehlen Einträge, muss ein anderes Mitglied mit diesem Verlauf online kommen.
 - **Geräte und Sicherungen.** Die App speichert Schlüssel und lesbaren Verlauf in der IndexedDB des Browsers. Ein kompromittiertes Gerät oder schädlicher App-Code kann darauf zugreifen. Schütze dein Gerät und verwahre einen [verschlüsselten Export](design/11-multi-device-sync.md) sicher. Gerätediebstahl oder das Löschen von Websitedaten können dich die einzige Kopie kosten.
-- **Gemeinsames Geheimnis.** Der langlebige Gruppenschlüssel bietet keine Vorwärtsgeheimhaltung. Wer ihn erhält, kann auch frühere, damit verschlüsselte Aufzeichnungen lesen. Der Widerruf einer Signaturberechtigung wechselt den Gruppenschlüssel nicht aus.
+- **Gemeinsames Geheimnis.** Der langlebige Gruppenschlüssel bietet keine Vorwärtsgeheimhaltung. Wer ihn erhält, kann auch frühere, damit verschlüsselte Aufzeichnungen lesen. Nach einem Ausschluss rotiert der Gruppenschlüssel, sobald die verbleibenden Mitglieder passende Geräteschlüssel veröffentlicht haben.
 
 Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Das [Bedrohungsmodell](design/07-threat-model.md) und die [Schlüsselformate](design/03-crypto-flows.md) beschreiben die Annahmen und unterstützten Versionen.
 

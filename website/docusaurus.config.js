@@ -1,11 +1,13 @@
 // @ts-check
 
+const appUrl = `https://${process.env.FAIR_MONEY_DOMAIN || "money.betz.coffee"}`;
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'Fair Money',
   tagline: 'Share expenses offline with end-to-end encryption and no account',
-  url: 'https://tobael.github.io',
-  baseUrl: '/fair-money/',
+  url: appUrl,
+  baseUrl: '/docs/',
   organizationName: 'Tobael',
   projectName: 'fair-money',
   favicon: 'img/euro-lock.svg',
@@ -55,7 +57,7 @@ const config = {
         { to: '/relay-self-hosting', label: 'Self-host', position: 'left' },
         { to: '/changelog', label: 'Changelog', position: 'left' },
         { type: 'localeDropdown', position: 'right' },
-        { href: 'https://money.betz.coffee', label: 'Open app', position: 'right' },
+        { href: appUrl, label: 'Open app', position: 'right' },
         { href: 'https://github.com/Tobael/fair-money', label: 'GitHub', position: 'right' },
       ],
     },
@@ -66,7 +68,7 @@ const config = {
           title: 'Documentation',
           items: [
             { label: 'Getting started', to: '/guide/' },
-            { label: 'Protocol specification', to: '/protocol/v2/' },
+            { label: 'Protocol specification', to: '/protocol/v3/' },
             { label: 'Changelog', to: '/changelog/' },
           ],
         },
@@ -74,7 +76,7 @@ const config = {
           title: 'Project',
           items: [
             { label: 'Source repository', href: 'https://github.com/Tobael/fair-money' },
-            { label: 'Web application', href: 'https://money.betz.coffee' },
+            { label: 'Web application', href: appUrl },
           ],
         },
       ],

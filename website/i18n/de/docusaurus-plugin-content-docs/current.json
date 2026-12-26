@@ -23,9 +23,9 @@
     "message": "Referenz",
     "description": "The label for category 'Reference' in sidebar 'documentation'"
   },
-  "sidebar.documentation.category.Testing and reviews": {
+  "sidebar.documentation.category.Testing": {
     "message": "Tests und Reviews",
-    "description": "The label for category 'Testing and reviews' in sidebar 'documentation'"
+    "description": "The label for category 'Testing' in sidebar 'documentation'"
   },
   "sidebar.documentation.doc.Create a group": {
     "message": "Gruppe erstellen",
@@ -75,9 +75,9 @@
     "message": "Bedrohungsmodell",
     "description": "The label for the doc item 'Threat model' in sidebar 'documentation', linking to the doc design/07-threat-model"
   },
-  "sidebar.documentation.doc.Cryptographic migration": {
-    "message": "Kryptografische Migration",
-    "description": "The label for the doc item 'Cryptographic migration' in sidebar 'documentation', linking to the doc design/15-cryptographic-agility"
+  "sidebar.documentation.doc.Cryptographic agility": {
+    "message": "Kryptografische Agilität",
+    "description": "The label for the doc item 'Cryptographic agility' in sidebar 'documentation', linking to the doc design/15-cryptographic-agility"
   },
   "sidebar.documentation.doc.Run a relay": {
     "message": "Relay betreiben",
@@ -95,17 +95,17 @@
     "message": "Lokale Entwicklung",
     "description": "The label for the doc item 'Local development' in sidebar 'documentation', linking to the doc development"
   },
-  "sidebar.documentation.doc.Protocol v2 specification": {
-    "message": "Spezifikation für Protokoll v2",
-    "description": "The label for the doc item 'Protocol v2 specification' in sidebar 'documentation', linking to the doc protocol/v2/README"
+  "sidebar.documentation.doc.Protocol v3 specification": {
+    "message": "Spezifikation für Protokoll v3",
+    "description": "The label for the doc item 'Protocol v3 specification' in sidebar 'documentation', linking to the doc protocol/v3/README"
   },
   "sidebar.documentation.doc.Identity UX design": {
     "message": "Identitätsverwaltung",
     "description": "The label for the doc item 'Identity UX design' in sidebar 'documentation', linking to the doc design/10-key-management-ux"
   },
-  "sidebar.documentation.doc.Recover an older identity export": {
-    "message": "Ältere Sicherung wiederherstellen",
-    "description": "The label for the doc item 'Recover an older identity export' in sidebar 'documentation', linking to the doc identity-export-recovery"
+  "sidebar.documentation.doc.Identity backup and restore": {
+    "message": "Identität sichern und wiederherstellen",
+    "description": "The label for the doc item 'Identity backup and restore' in sidebar 'documentation', linking to the doc identity-backup"
   },
   "sidebar.documentation.doc.Library decisions": {
     "message": "Bibliotheken",

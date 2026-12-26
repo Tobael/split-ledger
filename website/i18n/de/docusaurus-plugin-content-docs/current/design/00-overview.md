@@ -18,4 +18,4 @@ Am Anfang steht eine gemeinsame Ausgabe. Sie muss stimmen, auch wenn manche Pers
 
 Die [Architektur](01-architecture.md) stellt Client und Relay vor. [Datenmodell](02-data-models.md), [Kryptografie](03-crypto-flows.md) und [Prüfung](04-ledger-validation.md) erklären, wie eine Ausgabe Teil des lokalen Verlaufs wird. Anschließend zeigen [Synchronisation](05-sync-protocol.md) und [Relay](06-relay-server.md) den Austausch zwischen Geräten.
 
-Das [Bedrohungsmodell](07-threat-model.md) und die [kryptografische Migration](15-cryptographic-agility.md) behandeln Annahmen und geplante Verbesserungen. Die genauen Formate stehen in der [Spezifikation](../protocol/v2/README.md).
+Das [Bedrohungsmodell](07-threat-model.md) und die [kryptografische Agilität](15-cryptographic-agility.md) behandeln Annahmen und geplante Verbesserungen. Die genauen Formate stehen in der [Spezifikation](../protocol/v3/README.md).

@@ -2,10 +2,10 @@ import { generateKeyPair, generateRandomBytes, signingKeyPairMatches, signingPub
 import { z } from 'zod';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { decodeBase64Url, encodeBase64Url } from './encoding.js';
-import type { DeviceIdentity, SigningKeyPair, RootIdentity, SigningSuite } from './types.js';
+import type { DeviceIdentity, SigningKeyPair, RootIdentity } from './types.js';
 
 export function createRootIdentity(displayName: string): RootIdentity {
-    return { rootKeyPair: generateKeyPair('ml-dsa-65'), displayName, createdAt: Date.now() };
+    return { rootKeyPair: generateKeyPair(), displayName, createdAt: Date.now() };
 }
 
 const keyAgreementPrefix = 'ml-kem-768:';
@@ -25,19 +25,7 @@ export const keyAgreementPublicKeySchema = z.string().regex(/^ml-kem-768:[A-Za-z
     return true;
 }, 'Invalid ML-KEM public key encoding');
 
-/** Generate an independent device key-establishment credential without changing its signing key. */
-export function ensureDeviceKeyAgreement(device: DeviceIdentity): DeviceIdentity {
-    if (device.keyAgreementSeed) return device;
-    const seed = generateRandomBytes(64);
-    try {
-        return { ...device, keyAgreementSeed: keyAgreementPrefix + encodeBase64Url(seed) };
-    } finally {
-        seed.fill(0);
-    }
-}
-
-export function deviceKeyAgreementPublicKey(device: DeviceIdentity): string | undefined {
-    if (!device.keyAgreementSeed) return undefined;
+export function deviceKeyAgreementPublicKey(device: DeviceIdentity): string {
     const seed = decodeBase64Url(seedSchema.parse(device.keyAgreementSeed).slice(keyAgreementPrefix.length));
     const keyPair = ml_kem768.keygen(seed);
     try {
@@ -48,13 +36,17 @@ export function deviceKeyAgreementPublicKey(device: DeviceIdentity): string | un
     }
 }
 
-export function createDeviceIdentity(rootKeyPair: SigningKeyPair, deviceName: string, suite: SigningSuite = 'ml-dsa-65'): DeviceIdentity {
-    const deviceKeyPair = generateKeyPair(suite);
-    return ensureDeviceKeyAgreement({
-        deviceKeyPair,
-        rootPublicKey: rootKeyPair.publicKey,
-        deviceName,
-    });
+export function createDeviceIdentity(rootKeyPair: SigningKeyPair, deviceName: string): DeviceIdentity {
+    const deviceKeyPair = generateKeyPair();
+    const seed = generateRandomBytes(64);
+    try {
+        return {
+            deviceKeyPair,
+            rootPublicKey: rootKeyPair.publicKey,
+            deviceName,
+            keyAgreementSeed: keyAgreementPrefix + encodeBase64Url(seed),
+        };
+    } finally { seed.fill(0); }
 }
 
 export const identityKeyPairSchema = z.object({ publicKey: signingPublicKeySchema, secretKey: signingSecretKeySchema }).strict().superRefine((value, context) => {
@@ -69,7 +61,7 @@ export const rootIdentitySchema = z.object({
 }).strict();
 export const deviceIdentitySchema = z.object({
     deviceKeyPair: identityKeyPairSchema,
-    keyAgreementSeed: seedSchema.optional(),
+    keyAgreementSeed: seedSchema,
     rootPublicKey: signingPublicKeySchema,
     deviceName: z.string().trim().min(1).max(100),
 }).strict();

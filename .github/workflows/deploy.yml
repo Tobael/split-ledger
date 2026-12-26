@@ -53,23 +53,21 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Deploy with rsync
-        run: rsync -avz --delete --exclude .git --exclude .env --exclude node_modules --exclude dist ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/home/${{ secrets.SSH_USER }}/splitledger/
+        run: rsync -avz --delete --exclude .git --exclude .env --exclude node_modules --exclude dist ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/home/${{ secrets.SSH_USER }}/fair-money/
       - name: Write production configuration
         env:
           DEPLOY_ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
           set -euo pipefail
           test -n "$DEPLOY_ENV_FILE"
-          # Replace the previous connection and idle defaults in the retained deployment secret.
-          sed -e 's/^SPLITLEDGER_/FAIR_MONEY_/' -e 's/^MAX_CONNECTIONS_PER_IP=50$/MAX_CONNECTIONS_PER_IP=10/' \
-            -e 's/^WS_IDLE_TIMEOUT_MS=300000$/WS_IDLE_TIMEOUT_MS=60000/' <<< "$DEPLOY_ENV_FILE" | ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "umask 077; cat > '/home/${{ secrets.SSH_USER }}/splitledger/.env'; chmod 600 '/home/${{ secrets.SSH_USER }}/splitledger/.env'"
+          printf '%s\n' "$DEPLOY_ENV_FILE" | ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "umask 077; cat > '/home/${{ secrets.SSH_USER }}/fair-money/.env'; chmod 600 '/home/${{ secrets.SSH_USER }}/fair-money/.env'"
       - name: Build and start services
         run: |
           set -euo pipefail
           ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} 'bash -s' <<'REMOTE'
             set -euo pipefail
-            cd /home/${{ secrets.SSH_USER }}/splitledger
+            cd /home/${{ secrets.SSH_USER }}/fair-money
             test -s .env
             required_env="
             FAIR_MONEY_DOMAIN
@@ -107,37 +105,9 @@ jobs:
             # Build while the existing relay is still serving requests.
             docker compose --env-file .env build relay web
 
-            # The hardened relay uses UID/GID 1000. Migrate only the
-            # existing SQLite directory and SQLite files, with the old
-            # process stopped. Keep a backup of the pre-migration DB.
-            relay_image="$(docker compose --env-file .env config --images | awk '/-relay$/ { print; exit }')"
-            test -n "$relay_image"
-            if [[ "$(docker exec fair-money-relay stat -c '%u:%g' /app/data /app/data/relay.db 2>/dev/null || true)" != $'1000:1000\n1000:1000' ]]; then
-              docker compose --env-file .env stop relay
-              if ! docker run --rm --network none --read-only --user 0:0 \
-                --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE \
-                --mount type=bind,source=/docker-compose-services/splitledger-data,target=/app/data \
-                --entrypoint /bin/sh "$relay_image" -eu -c '
-                  test -d /app/data
-                  if [ -f /app/data/relay.db ] && [ ! -e /app/data/.pre-nonroot-backup ]; then
-                    mkdir -m 700 /app/data/.pre-nonroot-backup
-                    for file in relay.db relay.db-wal relay.db-shm relay.db-journal; do
-                      [ ! -e "/app/data/$file" ] || cp -p "/app/data/$file" /app/data/.pre-nonroot-backup/
-                    done
-                  fi
-                  chown 1000:1000 /app/data
-                  for file in relay.db relay.db-wal relay.db-shm relay.db-journal; do
-                    path="/app/data/$file"
-                    if [ -e "$path" ]; then
-                      test -f "$path" && test ! -L "$path"
-                      chown 1000:1000 "$path"
-                    fi
-                  done
-                '; then
-                docker start fair-money-relay || true
-                exit 1
-              fi
-            fi
+            # The v3 data directory is provisioned with UID/GID 1000 before cutover.
+            test -d /docker-compose-services/fair-money-data
+            test "$(stat -c '%u:%g' /docker-compose-services/fair-money-data)" = '1000:1000'
             docker compose --env-file .env up -d --no-build --remove-orphans --wait --wait-timeout 120
             docker compose --env-file .env ps
           REMOTE
@@ -147,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           env_value() {
-            sed 's/^SPLITLEDGER_/FAIR_MONEY_/' <<< "$DEPLOY_ENV_FILE" | awk -v key="$1" 'index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }'
+            awk -v key="$1" 'index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }' <<< "$DEPLOY_ENV_FILE"
           }
           FAIR_MONEY_DOMAIN="$(env_value FAIR_MONEY_DOMAIN)"
           FAIR_MONEY_RELAY_DOMAIN="$(env_value FAIR_MONEY_RELAY_DOMAIN)"
@@ -165,10 +135,10 @@ jobs:
             echo '::warning::Public HSTS differs from the verified Traefik origin policy; check the Cloudflare edge override.'
           fi
           curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
-            "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v2/health" > /dev/null
+            "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v3/health" > /dev/null
           printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
             | curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
-              --config - "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v2/admin/storage?limit=1" > /dev/null
+              --config - "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v3/admin/storage?limit=1" > /dev/null
 
       - name: Disconnect WireGuard
         if: always()

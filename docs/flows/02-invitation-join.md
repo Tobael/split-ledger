@@ -13,10 +13,10 @@ Once the group exists, its creator can give each participant access to the share
 1. Open the invitation link, or paste it into **Join Group** in your installed app or usual browser.
 2. Create or import your identity if prompted. Review the relay address and confirm that you want to connect, then select **Load invite**.
 3. Check the participant name. For an open invitation, choose your own name from the available slots.
-4. Confirm with **Join Group**. For new invitations, share the displayed identity verification code with the creator. The creator checks it against the pending request and selects **Approve join**. Reload the invite to complete the join. Existing expenses and balances for that participant become part of your local group history.
+4. Select **Join Group**. A valid link lets you join immediately, even when the creator is offline. The group shows the existing expenses and balances for your slot.
 5. After joining, open the main Fair Money URL or the installed app icon whenever you want to see your groups. You only need the invitation for the first successful join. The confirmation shows the main URL for the current deployment.
 
-Targeted invitations and previously issued single-use generic invitations can be claimed once. New open group invitations remain available until revoked, including when new places are added later. A signed group-key rotation revokes previous active links. Create a fresh invitation using the new epoch after rotation. When all eligible places are claimed, recipients can ask the creator to add their place. Keep links within their intended audience. Reopening a link with an identity that already belongs to the group offers to open the existing group. A consumed invitation opened with a different identity explains how to return to the original identity or request a new invitation.
+Targeted invitations can be claimed once. Open group invitations remain available until revoked, including when new places are added later. A signed group-key rotation revokes previous active links. Create a fresh invitation using the new epoch after rotation. When all eligible places are claimed, recipients can ask the creator to add their place. Keep links within their intended audience. Reopening a link with an identity that already belongs to the group offers to open the existing group. A consumed invitation opened with a different identity explains how to return to the original identity or request a new invitation.
 
 ## Install the app
 
@@ -36,9 +36,9 @@ If Fair Money detects an embedded browser, select **Copy invite** and open the i
 
 If you see the wrong identity or a welcome screen, copy the complete original link and paste it into **Join Group** where you normally use Fair Money. Include everything after `#`, which contains the invitation key. If automatic copying fails, select the link and copy it manually.
 
-The compact encrypted CBOR format shortens invitation links and retains support for earlier protocol-v2 JSON invitations. It is included in the December 19 stability-testing milestone in the [changelog](../changelog.md).
+The authenticated CBOR format keeps invitations compact.
 
-The [claim capability lifecycle](../protocol/v2/README.md#claim-capability-lifecycle) defines how single-use and reusable invitations are authorized and how concurrent claims are resolved.
+The [claim capability lifecycle](../protocol/v3/README.md#claim-capability-lifecycle) defines how single-use and reusable invitations are authorized and how concurrent claims are resolved.
 
 ## Lost invite
 
@@ -67,9 +67,8 @@ sequenceDiagram
         Recipient->>Client: Choose one participant identity
     end
     Recipient->>Client: Confirm identity and claim
-    Client->>Relay: Publish signed claim request
-    CreatorApp->>Relay: Confirm verified claim
-    Client->>Relay: Fetch confirmation
+    Client->>Relay: Publish signed claim
+    Client->>Client: Enroll device
 ```
 
 ## Rejection conditions

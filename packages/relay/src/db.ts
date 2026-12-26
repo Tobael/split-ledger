@@ -30,13 +30,13 @@ export class RelayDatabase {
         this.db = new Database(dbPath);
         this.db.pragma('journal_mode = WAL');
         this.db.pragma('foreign_keys = ON');
-        this.migrate();
+        this.initializeSchema();
         this.refreshStorageUsage();
     }
 
-    // ─── Schema Migration ───
+    // ─── Schema ───
 
-    private migrate(): void {
+    private initializeSchema(): void {
         this.db.exec(`
       CREATE TABLE IF NOT EXISTS operations (
         cursor          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,7 +59,6 @@ export class RelayDatabase {
         group_id TEXT PRIMARY KEY REFERENCES relay_groups(group_id) ON DELETE CASCADE,
         last_seen TEXT NOT NULL DEFAULT (datetime('now'))
       );
-      INSERT OR IGNORE INTO namespace_activity (group_id) SELECT group_id FROM relay_groups;
       CREATE TABLE IF NOT EXISTS disposable_namespaces (
         group_id TEXT PRIMARY KEY REFERENCES relay_groups(group_id) ON DELETE CASCADE
       );

@@ -1,7 +1,6 @@
 export type {
     DeviceIdentity,
     SigningKeyPair,
-    SigningSuite,
     GroupId,
     Hash,
     PublicKey,
@@ -16,14 +15,12 @@ export {
     generateRandomBytes,
     hash,
     sign,
-    signingSuiteForKey,
     verify,
 } from "./crypto.js";
 
-export { createDeviceIdentity, createRootIdentity, ensureDeviceKeyAgreement, deviceKeyAgreementPublicKey, identityKeyPairSchema, rootIdentitySchema, deviceIdentitySchema } from './identity.js';
+export { createDeviceIdentity, createRootIdentity, deviceKeyAgreementPublicKey, identityKeyPairSchema, rootIdentitySchema, deviceIdentitySchema } from './identity.js';
 export { computeSettlements, hasOpenBalance, type Settlement } from "./balance.js";
 export {
-    deriveGroupKey,
     encryptForRelay,
     decryptFromRelay,
     createRecordCipher,
@@ -36,5 +33,5 @@ export type {
     OnConnectionStateHandler,
     RelayTransportOptions,
 } from "./sync/index.js";
-export * from "./protocol-v2/index.js";
+export * from "./protocol-v3/index.js";
 export { exchangeEncryptedSet, createRelayForAccess } from './sync/encrypted-set.js';

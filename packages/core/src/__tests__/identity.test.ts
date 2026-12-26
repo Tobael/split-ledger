@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDeviceIdentity, createRootIdentity, deviceKeyAgreementPublicKey, ensureDeviceKeyAgreement } from "../identity.js";
+import { createDeviceIdentity, createRootIdentity, deviceKeyAgreementPublicKey } from "../identity.js";
 import { generateKeyPair, sign, verify } from "../crypto.js";
 
  describe("identity", () => {
@@ -20,8 +20,8 @@ import { generateKeyPair, sign, verify } from "../crypto.js";
         expect(device.deviceKeyPair.publicKey).not.toBe(root.rootKeyPair.publicKey);
     });
 
-    it('enrolls a modern device under an existing Ed25519 root', () => {
-        const root = generateKeyPair('ed25519');
+    it('enrolls a distinct device under an existing ML-DSA root', () => {
+        const root = generateKeyPair();
         const device = createDeviceIdentity(root, 'Existing identity');
         const message = new TextEncoder().encode('test');
         expect(device.deviceKeyPair.publicKey.startsWith('ml-dsa-65:')).toBe(true);
@@ -35,5 +35,5 @@ it('creates independent device key-establishment credentials and preserves them 
     const second = createDeviceIdentity(root.rootKeyPair, 'Browser');
     expect(deviceKeyAgreementPublicKey(first)).toMatch(/^ml-kem-768:/);
     expect(deviceKeyAgreementPublicKey(first)).not.toBe(deviceKeyAgreementPublicKey(second));
-    expect(deviceKeyAgreementPublicKey(ensureDeviceKeyAgreement(first))).toBe(deviceKeyAgreementPublicKey(first));
+    expect(deviceKeyAgreementPublicKey(structuredClone(first))).toBe(deviceKeyAgreementPublicKey(first));
 });

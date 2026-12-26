@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'csv-parse/browser/esm/sync';
-import { createGroupCommandV2, deriveGroupStateV2, generateKeyPair } from '@fair-money/core';
+import { createGroupCommandV3, deriveGroupStateV3, generateKeyPair } from '@fair-money/core';
 import { parseSplitwise, previewSplitwise } from './splitwise';
 import { statement, statementCsv } from './statement';
 
@@ -46,8 +46,8 @@ describe('Splitwise review', () => {
 });
 
 it('exports escaped text, exact decimals and no private metadata', () => {
-    const creator = generateKeyPair('ed25519');
-    const group = deriveGroupStateV2([createGroupCommandV2({ groupName: 'Trip', creatorParticipantId: a, creatorDisplayName: '=A1', creator })]);
+    const creator = generateKeyPair();
+    const group = deriveGroupStateV3([createGroupCommandV3({ groupName: 'Trip', creatorParticipantId: a, creatorDisplayName: '=A1', creator })]);
     group.participants[b] = { participantId: b, displayName: 'Bob', status: 'unclaimed' };
     group.balances.KWD = { [a]: 1001, [b]: -1001 };
     group.expenses[a] = { status: 'effective', effectiveOperationId: 'op', expenseId: a, createdAt: 1, expense: {

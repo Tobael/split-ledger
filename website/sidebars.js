@@ -24,7 +24,7 @@ const sidebars = {
         { type: 'doc', id: 'design/05-sync-protocol', label: 'Synchronization protocol' },
         { type: 'doc', id: 'design/06-relay-server', label: 'The relay' },
         { type: 'doc', id: 'design/07-threat-model', label: 'Threat model' },
-        { type: 'doc', id: 'design/15-cryptographic-agility', label: 'Cryptographic migration' },
+        { type: 'doc', id: 'design/15-cryptographic-agility', label: 'Cryptographic agility' },
       ],
     },
     {
@@ -44,18 +44,16 @@ const sidebars = {
     {
       type: 'category', label: 'Reference', collapsed: true,
       items: [
-        { type: 'doc', id: 'protocol/v2/README', label: 'Protocol v2 specification' },
+        { type: 'doc', id: 'protocol/v3/README', label: 'Protocol v3 specification' },
         { type: 'doc', id: 'design/10-key-management-ux', label: 'Identity UX design' },
-        { type: 'doc', id: 'identity-export-recovery', label: 'Recover an older identity export' },
+        { type: 'doc', id: 'identity-backup', label: 'Identity backup and restore' },
         { type: 'doc', id: 'design/09-libraries', label: 'Library decisions' },
         {
-          type: 'category', label: 'Testing and reviews', collapsed: true,
+          type: 'category', label: 'Testing', collapsed: true,
           items: [
             'design/13-testing-strategy',
             'manual-web-test-plan',
             'manual-web-test-results',
-            'reviews/2026-11-25-multi-device-sync',
-            'reviews/2026-12-22-security-findings',
           ],
         },
       ],

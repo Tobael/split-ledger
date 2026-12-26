@@ -13,10 +13,10 @@ Wer die Gruppe erstellt hat, kann anderen Zugriff auf den gemeinsamen Verlauf ge
 1. Öffne den Link oder füge ihn unter **Gruppe beitreten** in der installierten App oder im gewohnten Browser ein.
 2. Erstelle oder importiere bei Bedarf deine Identität. Prüfe die Relay-Adresse und bestätige die Verbindung. Wähle **Einladung laden**.
 3. Prüfe den Namen. Bei offenen Links wählst du deinen Namen aus den freien Plätzen.
-4. Bestätige mit **Gruppe beitreten**. Sende bei neuen Links den angezeigten Identitätsprüfcode an den Gruppenersteller. Er vergleicht den Code mit der Anfrage und wählt **Beitritt bestätigen**. Lade anschließend die Einladung erneut. Die bisherigen Ausgaben und Salden des Platzes erscheinen in deinem lokalen Verlauf.
+4. Wähle **Gruppe beitreten**. Mit einem gültigen Link trittst du sofort bei, auch wenn der Gruppenersteller offline ist. Die Gruppe zeigt die bisherigen Ausgaben und Salden deines Platzes.
 5. Öffne die Gruppe künftig über das App-Symbol oder die auf der Bestätigungsseite angezeigte Hauptadresse. Den Link brauchst du nur zum ersten Beitritt.
 
-Persönliche Einladungen und früher ausgestellte offene Einmal-Links gelten einmal. Neue offene Links gelten bis zum Widerruf, auch für später ergänzte Plätze. Ein signierter Gruppenschlüsselwechsel widerruft frühere aktive Einladungen. Erstelle anschließend einen neuen Link. Ist alles belegt, bitte den Ersteller, deinen Platz hinzuzufügen. Teile Links nur mit den vorgesehenen Personen. Bist du bereits Mitglied, kannst du die Gruppe direkt öffnen. Mit einer anderen Identität erhältst du bei einem verbrauchten Link Hinweise zum Identitätswechsel oder zu einer neuen Einladung.
+Persönliche Einladungen gelten einmal. Offene Links gelten bis zum Widerruf, auch für später ergänzte Plätze. Ein signierter Gruppenschlüsselwechsel widerruft frühere aktive Einladungen. Erstelle anschließend einen neuen Link. Ist alles belegt, bitte den Ersteller, deinen Platz hinzuzufügen. Teile Links nur mit den vorgesehenen Personen. Bist du bereits Mitglied, kannst du die Gruppe direkt öffnen. Mit einer anderen Identität erhältst du bei einem verbrauchten Link Hinweise zum Identitätswechsel oder zu einer neuen Einladung.
 
 ## App installieren
 
@@ -36,7 +36,7 @@ Erkennt Fair Money einen eingebetteten Browser, wähle **Einladung kopieren** un
 
 Siehst du eine falsche Identität oder die Begrüßung, kopiere den vollständigen Originallink und füge ihn unter **Gruppe beitreten** in deiner üblichen App ein. Alles nach `#` muss mit, denn dort steckt der Schlüssel. Falls das automatische Kopieren scheitert, markiere und kopiere den Link von Hand.
 
-Das verschlüsselte CBOR-Format verkürzt Links. Ältere JSON-Einladungen des Protokolls v2 funktionieren weiterhin. Siehe die [Änderungen vom 19. Dezember](../changelog.md) und die [Regeln für Einladungen](../protocol/v2/README.md#einladungen-und-ihre-gültigkeit).
+Das authentifizierte CBOR-Format verkürzt Links. Siehe die [Regeln für Einladungen](../protocol/v3/README.md#einladungen-und-ihre-gültigkeit).
 
 ## Verlorene Einladung
 
@@ -66,6 +66,7 @@ sequenceDiagram
     end
     Gast->>Client: Identität und Übernahme bestätigen
     Client->>Relay: Signierte Übernahme senden
+    Client->>Client: Gerät aufnehmen
 ```
 
 ## Wann der Beitritt scheitert

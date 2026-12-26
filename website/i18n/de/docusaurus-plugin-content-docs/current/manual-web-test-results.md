@@ -1,63 +1,35 @@
-# Manuelles Prüfprotokoll
+# Prüfprotokoll des Protokoll-v3-Kandidaten
 
-Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Automatisierte Tests allein reichen für das Ergebnis „Bestanden“ nicht aus.
+Kandidat [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60780329ff65e48fb153be6dba), erstellt am 23. Dezember 2026. Zieltermin für die Umstellung ist der 1. Januar 2027. Fortschritt in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [Entwurfs-PR #2](https://github.com/Tobael/fair-money/pull/2).
 
-Am 21. Dezember 2026 bestätigte die Projektleitung die erfolgreichen Gerätetests für RC.2 und gab 1.0.0 frei. Die Bestätigung gilt für den Gesamttest. Angaben zu einzelnen Geräten und Testfällen wurden nicht separat erfasst.
+## Automatische Prüfungen für den Stand vom 23. Dezember
 
-## Prüfstand
-
-| Feld | Wert |
+| Prüfung | Ergebnis |
 |---|---|
-| Web-Version | [v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) |
-| Relay-Version | [v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) |
-| Webadresse | `https://money.betz.coffee` |
-| Relay-Adresse | `https://relay.betz.coffee` |
-| Datum | Nicht dokumentiert |
-| Prüfende Person | Nicht dokumentiert |
+| Kern- und Protokolltests | 97 bestanden |
+| Relay-Integrationstests | 40 bestanden |
+| Web-Tests | 130 bestanden |
+| Lint und Produktionsbuild | Bestanden |
+| Englischer und deutscher Dokumentationsbuild | Bestanden |
+| Abhängigkeitsprüfungen | Keine gemeldeten Schwachstellen |
+| Smoke-Tests der Web- und Relay-Container | Bestanden |
+| [GitHub CI](https://github.com/Tobael/fair-money/actions/runs/51284289086) und [Dokumentations-CI](https://github.com/Tobael/fair-money/actions/runs/51284289026) | Bestanden |
 
-## Geräte
+## Prüfungen auf echten Geräten
 
-| Kennung | Hardware | Betriebssystem | Browser oder Messenger | Version |
-|---|---|---|---|---|
-| A | Nicht dokumentiert | Nicht dokumentiert | Nicht dokumentiert | Nicht dokumentiert |
-| B | Nicht dokumentiert | Nicht dokumentiert | Nicht dokumentiert | Nicht dokumentiert |
-| iOS eingebettet | Nicht dokumentiert | Nicht dokumentiert | Nicht dokumentiert | Nicht dokumentiert |
+Führe den [manuellen Prüfplan](manual-web-test-plan.md) mit dem bereitgestellten Kandidaten aus. Trage Web- und Relay-Commit, Hardware, Betriebssystem, Browser- oder Messenger-Version, Datum, Ergebnis und bereinigte Nachweise ein. Für diesen Kandidaten sind noch keine Prüfungen auf echten Geräten dokumentiert.
 
-## Ergebnisse
-
-Verwende `Bestanden`, `Fehlgeschlagen` oder `Blockiert`. Entferne vor dem Verlinken von Bildschirmfotos oder Protokollen alle Einladungsfragmente, Zugangsberechtigungen, Identitätssicherungen und privaten Daten.
-
-| Bereich | Ergebnis | Nachweis oder Fehler |
-|---|---|---|
-| Bereitstellung und geschützte Relay-Verwaltung | Nicht dokumentiert | |
-| Identität nach Neuladen | Nicht dokumentiert | |
-| Persönliche Einladung und Schutz vor erneuter Nutzung | Nicht dokumentiert | |
-| Ersetzte Einladung ungültig | Nicht dokumentiert | |
-| Nicht dokumentierter Link, Platzwahl und volle Gruppe | Nicht dokumentiert | |
-| Kompakte Links und ältere JSON-Einladungen | Nicht dokumentiert | |
-| Individuelle Aufteilung und bearbeitbare Anteile | Nicht dokumentiert | |
-| Übereinstimmung nach Korrektur und Aufhebung | Nicht dokumentiert | |
-| Berechtigung und Abgleich von Zahlungen | Nicht dokumentiert | |
-| Leeres Relay durch Mitglied wieder befüllen | Nicht dokumentiert | |
-| Lokale Gruppe ohne Relay | Nicht dokumentiert | |
-| Passwortgeschützte Geräteübertragung | Nicht dokumentiert | |
-| Eigener Schlüssel des neuen Geräts | Nicht dokumentiert | |
-| Wechsel auf ML-DSA, Offline-Verlauf und Widerruf | Nicht dokumentiert | |
-| Gerätewiderruf | Nicht dokumentiert | |
-| Fragment in iOS-Messengern | Nicht dokumentiert | |
-| Erklärung getrennter Browserspeicher | Nicht dokumentiert | |
-| Mitglied öffnet verbrauchte Einladung | Nicht dokumentiert | |
-| Parallele Beitritte, neue Plätze und Widerruf offener Links | Nicht dokumentiert | |
-| Eigenständige Installation auf dem iOS-Home-Bildschirm | Nicht dokumentiert | |
-| Installation auf Android und Desktop | Nicht dokumentiert | |
-| Speicherzusage unter iOS | Nicht dokumentiert | |
-| PWA-Kaltstart offline, Bearbeitung und Update | Nicht dokumentiert | |
-| iOS-Speicher nach mehr als sieben Tagen Pause | Nicht dokumentiert | |
-| Vollständigen Messenger-Link in die App einfügen | Nicht dokumentiert | |
-| Service Worker speichert nur statische Inhalte | Nicht dokumentiert | |
+| Bereich | Ergebnis |
+|---|---|
+| Installierte PWA auf iOS, Safari und Messenger-Links | Offen |
+| Installierte PWA auf Android und Messenger-Links | Offen |
+| Desktopbrowser und installierte PWA | Offen |
+| Identitätsspeicher, Offline-Start und Aktualisierung | Offen |
+| Direkter Beitritt mit persönlichen und offenen Links | Offen |
+| Korrekturen, Ausgleich und parallele Änderungen | Offen |
+| Identitätssicherung, Import und Gerätewiderruf | Offen |
+| Relay-Verlust, Gruppenschlüsselwechsel und Verlauf | Offen |
 
 ## Freigabe
 
-Installation und dauerhafte Identität auf echten Geräten sowie Einladungen, Korrekturen, Übertragung und Wiederbefüllung eines leeren Relays müssen geprüft sein.
-
-**1.0.0 freigegeben.** Es wurden keine blockierenden Fehler gemeldet.
+Externe kryptografische und Protokollprüfung, Datenschutz- und Rechtsprüfung sowie die Betreiberprüfung zu Aufbewahrung und Unterauftragnehmern stehen aus. Die Geräteprüfung und Vorbereitung der Bereitstellung werden in Issue #1 verfolgt. Der Kandidat wartet auf die Freigabe der Umstellung.

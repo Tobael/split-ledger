@@ -1,0 +1,76 @@
+services:
+  web:
+    image: fm-preview-web:${PREVIEW_IMAGE:?}
+    restart: unless-stopped
+    networks: [private]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  relay:
+    image: fm-preview-relay:${PREVIEW_IMAGE:?}
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      DB_PATH: /app/data/relay-v3.db
+      MAX_TOTAL_STORAGE_BYTES: "134217728"
+      MAX_GROUP_STORAGE_BYTES: "16777216"
+    volumes:
+      - data:/app/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 384m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8443/api/v3/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  gateway:
+    image: fm-preview-gateway:${PREVIEW_IMAGE:?}
+    restart: unless-stopped
+    networks: [private, ingress]
+    links: [web, relay]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 96m
+    pids_limit: 64
+    depends_on:
+      web:
+        condition: service_healthy
+      relay:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-S", "-O", "/dev/null", "http://127.0.0.1:8080/api/v3/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=external_network
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST:?}.rule=Host(`${FAIR_MONEY_DOMAIN:?}`)
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST}.entrypoints=websecure
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST}.priority=1100
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST}.tls.certresolver=externalresolver
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST}.middlewares=cloudflare-only@file,browser-rate-limit@file
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST}.observability.accesslogs=false
+      - traefik.http.services.fm-preview-${PREVIEW_HOST}.loadbalancer.server.port=8080
+networks:
+  private:
+    internal: true
+  ingress:
+    external: true
+    name: external_network
+volumes:
+  data:

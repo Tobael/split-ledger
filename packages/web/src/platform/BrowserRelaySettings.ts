@@ -1,7 +1,7 @@
 import { normalizeRelayUrl, type RelaySettings } from './RelaySettings';
 import { browserPreferences, savePreference, type PreferenceStorage } from './BrowserPreferences';
 
-const RELAY_PREFERENCE_KEY = 'fair-money-preferred-relay';
+const RELAY_PREFERENCE_KEY = 'fair-money-v3-preferred-relay';
 
 export class BrowserRelaySettings implements RelaySettings {
     private readonly configuredRelayUrl: string | undefined;
@@ -40,6 +40,6 @@ export class BrowserRelaySettings implements RelaySettings {
     private defaultRelayUrl(): string {
         if (this.configuredRelayUrl) return normalizeRelayUrl(this.configuredRelayUrl);
         const protocol = this.location.protocol === 'https:' ? 'wss' : 'ws';
-        return `${protocol}://${this.location.host}/ws`;
+        return `${protocol}://${this.location.host}/ws/v3`;
     }
 }

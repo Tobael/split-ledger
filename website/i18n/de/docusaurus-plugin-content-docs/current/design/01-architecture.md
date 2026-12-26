@@ -13,7 +13,7 @@ flowchart LR
     Web --> Core
     Core --> Relay[Gewähltes Relay]
     Relay --> Cipher[(Verschlüsselte Vorgänge)]
-    Core --> Service[Gruppendienst v2]
+    Core --> Service[Gruppendienst v3]
     Service --> WebStore[(Lokale IndexedDB)]
 ```
 
@@ -32,7 +32,7 @@ Die Einladungsdomain liefert die Beitrittsseite. Browser und installierte App k�
 ```mermaid
 flowchart TD
     UI[React] --> App[Anwendungsdienste]
-    App --> Protocol[Protokoll v2]
+    App --> Protocol[Protokoll v3]
     App --> Storage[Speicherschnittstelle]
     App --> Transport[Transportschnittstelle]
     UI --> Shell[Statischer Cache]

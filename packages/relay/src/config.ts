@@ -69,7 +69,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     return {
         port: integerSetting(env, 'PORT', 8443, 0),
         host: env['HOST'] ?? '0.0.0.0',
-        dbPath: env['DB_PATH'] ?? './relay.db',
+        dbPath: env['DB_PATH'] ?? './relay-v3.db',
         adminToken,
 
         maxOperationSizeBytes: integerSetting(env, 'MAX_OPERATION_SIZE_BYTES', 65536, 1),

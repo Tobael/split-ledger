@@ -1,63 +1,35 @@
-# Manual web release results
+# Protocol v3 candidate verification
 
-Complete this record against the deployed HTTPS application in browser and installed PWA contexts. Do not mark an item passed from automated tests alone.
+Candidate [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60780329ff65e48fb153be6dba), prepared December 23, 2026. Target cutover January 1, 2027. Follow [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2).
 
-On December 21, 2026 the project owner confirmed successful device testing of RC.2 and approved 1.0.0. The confirmation covers the overall test. Device details and individual test outcomes were not supplied.
+## Automated verification for the December 23 build
 
-## Release under test
-
-| Field | Value |
+| Check | Result |
 |---|---|
-| Web version | [v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) |
-| Relay version | [v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) |
-| Web URL | `https://money.betz.coffee` |
-| Relay URL | `https://relay.betz.coffee` |
-| Test date | Not recorded |
-| Tester | Not recorded |
+| Core unit and protocol tests | 97 passed |
+| Relay integration tests | 40 passed |
+| Web tests | 130 passed |
+| Lint and production build | Passed |
+| English and German documentation build | Passed |
+| Dependency audits | Zero reported vulnerabilities |
+| Web and relay container smoke tests | Passed |
+| [GitHub CI](https://github.com/Tobael/fair-money/actions/runs/51284289086) and [documentation CI](https://github.com/Tobael/fair-money/actions/runs/51284289026) | Passed |
 
-## Devices
+## Physical device verification
 
-| Label | Hardware | OS version | Browser or messenger | Version |
-|---|---|---|---|---|
-| A | Not recorded | Not recorded | Not recorded | Not recorded |
-| B | Not recorded | Not recorded | Not recorded | Not recorded |
-| iOS embedded | Not recorded | Not recorded | Not recorded | Not recorded |
+Run the [manual test plan](manual-web-test-plan.md) on the candidate deployment. Record web and relay commit, hardware, OS, browser or messenger version, test date, result, and sanitized evidence. None of the physical-device checks for this candidate have been recorded yet.
 
-## Results
+| Area | Result |
+|---|---|
+| iOS installed PWA, Safari and messenger link reception | Pending |
+| Android installed PWA and messenger link reception | Pending |
+| Desktop browser and installed PWA | Pending |
+| Identity persistence, offline cold launch, update and reload | Pending |
+| Direct entry using targeted and reusable invitations | Pending |
+| Expense corrections, settling and concurrent edits | Pending |
+| Identity export/import and device revocation | Pending |
+| Relay loss, group key rotation and retained history | Pending |
 
-Use `Pass`, `Fail`, or `Blocked`. Link screenshots or logs only after removing invite fragments, capabilities, identity exports, and private data.
+## Release readiness
 
-| Area | Result | Evidence or failure notes |
-|---|---|---|
-| Deployment and authenticated relay administration | Not recorded | |
-| Identity persistence after reload | Not recorded | |
-| Targeted invite and replay rejection | Not recorded | |
-| Reissued targeted invite invalidates the old link | Not recorded | |
-| Reusable open invite slot selection, shared link and full group behavior | Not recorded | |
-| Compact invitation generation and opening earlier JSON invites | Not recorded | |
-| Expense custom distribution and editable shares | Not recorded | |
-| Expense correction and void convergence | Not recorded | |
-| Settlement authorization and convergence | Not recorded | |
-| Empty-relay recovery from an online member | Not recorded | |
-| Local group use while relay is unavailable | Not recorded | |
-| Password-encrypted identity transfer to a fresh device | Not recorded | |
-| New device receives a distinct key | Not recorded | |
-| ML-DSA device signing-key upgrade, offline history and revocation | Not recorded | |
-| Device revocation | Not recorded | |
-| iOS messenger fragment preservation | Not recorded | |
-| Isolated-browser explanation | Not recorded | |
-| Existing member reopens a consumed invite | Not recorded | |
-| Reusable open invitation concurrency, new slots and explicit revocation | Not recorded | |
-| iOS Home Screen standalone installation | Not recorded | |
-| Android and desktop installation | Not recorded | |
-| Persistence API result in installed iOS app | Not recorded | |
-| PWA offline cold launch, editing and update | Not recorded | |
-| Installed iOS storage after more than seven days of non-use | Not recorded | |
-| Complete messenger link paste into installed app | Not recorded | |
-| Static-only service worker cache | Not recorded | |
-
-## Go or no-go
-
-Release readiness requires verification of installed app behavior and persistent identities on physical devices as well as invitations, corrections, transfer and empty-relay recovery.
-
-**Approved for 1.0.0.** No blocking failures were reported.
+External cryptographic and protocol review, privacy/legal review and verification of operator retention and subprocessors remain outstanding. Physical-device validation and deployment preparation are tracked in issue #1. The candidate is pending cutover approval.

@@ -24,7 +24,7 @@ Die mobile Einrichtung empfiehlt die Installation und ermöglicht das Kopieren d
 
 ## Geräte
 
-Geräte lassen sich prüfen, widerrufen oder per verschlüsselter Sicherung hinzufügen. Die Stammidentität bestätigt die Aufnahme. Ein Widerruf wirkt bei anderen Geräten nach Empfang. Ein bestehender Ed25519-Geräteschlüssel lässt sich durch ML-DSA-65 ersetzen. Stammidentität und Verlauf bleiben erhalten.
+Geräte lassen sich prüfen, widerrufen oder per verschlüsselter Sicherung hinzufügen. Die Stammidentität bestätigt die Aufnahme. Ein Widerruf wirkt bei anderen Geräten nach Empfang. Alle Geräte nutzen ML-DSA-65 und ML-KEM-768.
 
 Ein geplanter QR-Code für Geräte darf wegen Größe, Kameras und Bildschirmfotos nie die vollständige Sicherung enthalten. Er soll nur einen einmaligen Verweis und den Schlüssel einer kurzlebigen, Ende-zu-Ende-verschlüsselten Relay-Übergabe enthalten. Bis dahin dient die passwortgeschützte Datei zur Übertragung.
 
