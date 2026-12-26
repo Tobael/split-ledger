@@ -341,6 +341,10 @@ const de: Translations = {
         groups: 'Gruppen',
     },
     connection: {
+        online: 'Online',
+        syncing: 'Synchronisiert…',
+        relayOffline: 'Relay offline',
+        deviceOffline: 'Offline',
         offline: 'Du bist offline. Änderungen bleiben auf diesem Gerät gespeichert und werden synchronisiert, sobald die Verbindung zurückkehrt.',
         relayUnavailable: 'Relay offline. Du kannst lokal weiterarbeiten. Synchronisierung und Einladungen können sich verzögern.',
     },

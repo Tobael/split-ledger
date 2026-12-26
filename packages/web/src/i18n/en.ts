@@ -339,6 +339,10 @@ export interface Translations {
         groups: string;
     };
     connection: {
+        online: string;
+        syncing: string;
+        relayOffline: string;
+        deviceOffline: string;
         offline: string;
         relayUnavailable: string;
     };
@@ -689,6 +693,10 @@ const en: Translations = {
         groups: 'Groups',
     },
     connection: {
+        online: 'Online',
+        syncing: 'Syncing',
+        relayOffline: 'Relay offline',
+        deviceOffline: 'Offline',
         offline: 'You are offline. Changes remain saved on this device and will synchronize when a connection returns.',
         relayUnavailable: 'Relay offline. You can keep working locally. Sync and invitations may be delayed.',
     },
